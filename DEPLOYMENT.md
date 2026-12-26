@@ -2,7 +2,7 @@
 
 ## Database
 
-The new Free project was empty before the initial transaction. The three SQL files under supabase/migrations were applied through the SQL editor. The CLI history has not been reconciled. Do not replay them on this database. Verify the live definitions against the files, back up schema and data and reconcile migration history before the next CLI push. Never reset a hosted project. For a local Docker environment run `npx supabase start`, then `npx supabase db reset --local`. The automated PGlite suite supplies synthetic identities and Storage tables in memory only.
+The new Free project was empty before the initial transaction. The four SQL files under supabase/migrations were applied through the SQL editor. The CLI history has not been reconciled. Do not replay them on this database. Verify the live definitions against the files, back up schema and data and reconcile migration history before the next CLI push. Never reset a hosted project. For a local Docker environment run `npx supabase start`, then `npx supabase db reset --local`. The automated PGlite suite supplies synthetic identities and Storage tables in memory only.
 
 For an older deployment, first export identities, grants, course owners, enrollments and Storage metadata. Restore a backup in isolation. Reconcile identity conflicts and compare counts before any switch. An upgrade script is outstanding. The foundation intentionally refuses legacy tables. On regression stop writes, roll back the application to its previous compatible backend and restore the verified backup into an isolated project before switching. Do not delete the original.
 

@@ -57,6 +57,12 @@ type Tables = {
     Update: Partial<Tables["audit_log"]["Insert"]>;
     Relationships: [];
   };
+  bookmarks: {
+    Row: { student: string; lesson: string; seconds: number };
+    Insert: { student?: string; lesson: string; seconds?: number };
+    Update: Partial<Tables["bookmarks"]["Insert"]>;
+    Relationships: [];
+  };
   certificates: {
     Row: {
       id: string;
@@ -225,6 +231,28 @@ type Tables = {
     Update: Partial<Tables["notifications"]["Insert"]>;
     Relationships: [];
   };
+  posts: {
+    Row: {
+      id: string;
+      course: string;
+      author: string;
+      client_id: string;
+      parent: string | null;
+      body: string;
+      created_at: string;
+    };
+    Insert: {
+      id?: string;
+      course: string;
+      author?: string;
+      client_id: string;
+      parent?: string | null;
+      body: string;
+      created_at?: string;
+    };
+    Update: Partial<Tables["posts"]["Insert"]>;
+    Relationships: [];
+  };
   profiles: {
     Row: {
       id: string;
@@ -287,6 +315,26 @@ type Tables = {
     Row: { student: string; course: string; rating: number; body: string };
     Insert: { student?: string; course: string; rating: number; body: string };
     Update: Partial<Tables["reviews"]["Insert"]>;
+    Relationships: [];
+  };
+  study_items: {
+    Row: {
+      id: string;
+      owner_id: string;
+      kind: string;
+      title: string;
+      body: string;
+      created_at: string;
+    };
+    Insert: {
+      id?: string;
+      owner_id?: string;
+      kind: string;
+      title: string;
+      body: string;
+      created_at?: string;
+    };
+    Update: Partial<Tables["study_items"]["Insert"]>;
     Relationships: [];
   };
   submissions: {
@@ -383,6 +431,10 @@ export type Database = {
         Args: { lid: string; sid: string; points: number; comments: string };
         Returns: undefined;
       };
+      handle_ticket: {
+        Args: { ticket: string; resolution: string; explanation: string };
+        Returns: undefined;
+      };
       mark_read: { Args: { tid: string; mid: number }; Returns: undefined };
       moderate: {
         Args: { subject_id: string; decision: string; explanation: string };
@@ -395,6 +447,15 @@ export type Database = {
           "id" | "name" | "username" | "bio" | "skills" | "avatar"
         >[];
       };
+      post_message: {
+        Args: {
+          cid: string;
+          nonce: string;
+          content: string;
+          reply_to?: string;
+        };
+        Returns: string;
+      };
       publish_course: { Args: { cid: string }; Returns: undefined };
       reserve: { Args: { sid: string }; Returns: string };
       send_message: {
@@ -405,6 +466,7 @@ export type Database = {
         Args: { lid: string; response: string };
         Returns: undefined;
       };
+      verify_certificate: { Args: { credential: string }; Returns: string };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

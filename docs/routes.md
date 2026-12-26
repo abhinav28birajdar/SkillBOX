@@ -35,12 +35,12 @@ Static evidence at 20c3e3c. Role inferred from path, no authorization implied. E
 _layout.tsx|learner|scripts/reset-project.js|useAuth L11, useAuth L17|@/context/AuthContext|review|kept or integrated, UI untested|open, deny, reload
 achievements/index.tsx|learner|direct|const ACHIEVEMENTS = [ L13, onPress L36|no direct query|review|disabled, missing integration|open, deny, reload
 admin/dashboard.tsx|admin|direct|const PLATFORM_STATS = [ L14, const ADMIN_TOOLS = [ L21, const RECENT_ACTIVITIES = [ L30, const PENDING_REVIEWS = [ L60|no direct query|high|kept or integrated, UI untested|open, deny, reload
-admin/moderation.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|const MODERATION_TABS = [ L14, const CONTENT_ITEMS = [ L16, onPress L110, onPress L157|no direct query|high|disabled, missing integration|open, deny, reload
+admin/moderation.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|const MODERATION_TABS = [ L14, const CONTENT_ITEMS = [ L16, onPress L110, onPress L157|no direct query|high|integrated, UI untested|open, deny, reload
 admin/settings.tsx|admin|app/admin/dashboard.tsx|const SYSTEM_SETTINGS = [ L14, const PLATFORM_STATS = [ L23, const ADMIN_ACTIONS = [ L30, onPress L53|no direct query|high|disabled, missing integration|open, deny, reload
 admin/system-logs.tsx|admin|direct|const LOG_LEVELS = [ L14, const LOGS = [ L16, onPress L132, onPress L193|no direct query|high|integrated, UI untested|open, deny, reload
 admin/users/index.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|const USER_TABS = [ L14, const USERS = [ L16, onPress L51, onPress L81|no direct query|high|integrated, UI untested|open, deny, reload
 ai-tutor/index.tsx|learner|direct|const QUICK_ACTIONS = [ L44, setTimeout L68, onPress L86, onPress L187|no direct query|review|disabled, missing integration|open, deny, reload
-bookmarks/index.tsx|learner|direct|const BOOKMARK_TABS = [ L14, const BOOKMARKS = [ L16, onPress L80, onPress L96|no direct query|review|redirect /wishlist|open, deny, reload
+bookmarks/index.tsx|learner|direct|const BOOKMARK_TABS = [ L14, const BOOKMARKS = [ L16, onPress L80, onPress L96|no direct query|review|integrated, UI untested|open, deny, reload
 certificates/index.tsx|learner|direct|const CERTIFICATES = [ L13, onPress L52|no direct query|review|kept or integrated, UI untested|open, deny, reload
 classes/[id].tsx|learner|direct|useAuth L3, useAuth L48, .from( L63, onPress L89|@/context/AuthContext, @/lib/supabase, classes|review|redirect /classes|open, deny, reload
 classes/index.tsx|learner|app/(creator)/index.tsx, services/messagingService.ts|useAuth L3, useAuth L47, .from( L61, onPress L94|@/context/AuthContext, @/lib/supabase, classes|review|kept or integrated, UI untested|open, deny, reload
@@ -65,7 +65,7 @@ creators/index.tsx|teacher|direct|useAuth L3, useAuth L61, .from( L81, .from( L1
 downloads/index.tsx|learner|direct|const DOWNLOADED_CONTENT = [ L12, onPress L60|no direct query|review|disabled, missing integration|open, deny, reload
 feedback.tsx|learner|app/support.tsx|setTimeout L110, onPress L118, onPress L149, onPress L183|no direct query|review|redirect /support|open, deny, reload
 forgot-password.tsx|guest|app/login.tsx, components/auth/EnhancedLoginForm.tsx|setTimeout L33, onPress L76, onPress L79, onPress L93|no direct query|high|kept or integrated, UI untested|open, deny, reload
-forums/index.tsx|learner|direct|const FORUM_CATEGORIES = [ L13, const RECENT_THREADS = [ L20, onPress L66|no direct query|review|disabled, missing integration|open, deny, reload
+forums/index.tsx|learner|direct|const FORUM_CATEGORIES = [ L13, const RECENT_THREADS = [ L20, onPress L66|no direct query|review|integrated, UI untested|open, deny, reload
 gamification/badges.tsx|learner|direct|const BADGE_TABS = [ L14, const BADGES = [ L16, onPress L132, onPress L199|no direct query|review|disabled, missing integration|open, deny, reload
 gamification/challenges.tsx|learner|direct|const CHALLENGE_TABS = [ L14, const CHALLENGES = [ L16, onPress L111, onPress L170|no direct query|review|disabled, missing integration|open, deny, reload
 groups/index.tsx|learner|direct|const STUDY_GROUPS = [ L14, onPress L80, onPress L93, onPress L101|no direct query|review|disabled, missing integration|open, deny, reload
@@ -83,10 +83,10 @@ instructor/qa/index.tsx|teacher|direct|const QA_TABS = [ L14, const QUESTIONS = 
 instructor/revenue.tsx|teacher|direct|const PERIOD_TABS = [ L16, const EARNINGS_DATA = [ L18, const TRANSACTIONS = [ L27, onPress L48|no direct query|review|disabled, missing integration|open, deny, reload
 instructor/students/index.tsx|teacher|direct|const STUDENTS = [ L13, onPress L33, onPress L60|no direct query|review|disabled, missing integration|open, deny, reload
 leaderboard/index.tsx|learner|direct|const LEADERBOARD_DATA = [ L14, onPress L48, onPress L63|no direct query|review|disabled, missing integration|open, deny, reload
-learning-paths/index.tsx|learner|direct|const LEARNING_PATHS = [ L13, const PATH_SKILLS = [ L64, onPress L81|no direct query|review|disabled, missing integration|open, deny, reload
-learning/code-editor.tsx|learner|direct|const CODE_TEMPLATES = [ L23, setTimeout L39, onPress L57, onPress L61|no direct query|review|disabled, missing integration|open, deny, reload
+learning-paths/index.tsx|learner|direct|const LEARNING_PATHS = [ L13, const PATH_SKILLS = [ L64, onPress L81|no direct query|review|integrated, UI untested|open, deny, reload
+learning/code-editor.tsx|learner|direct|const CODE_TEMPLATES = [ L23, setTimeout L39, onPress L57, onPress L61|no direct query|review|integrated, UI untested|open, deny, reload
 learning/design-studio.tsx|learner|direct|const TOOLS = [ L14, const COLORS = [ L23, const LAYERS = [ L27, onPress L45|no direct query|review|disabled, missing integration|open, deny, reload
-learning/flashcards.tsx|learner|direct|const FLASHCARD_SETS = [ L16, const SAMPLE_CARDS = [ L23, onPress L84, onPress L105|no direct query|review|disabled, missing integration|open, deny, reload
+learning/flashcards.tsx|learner|direct|const FLASHCARD_SETS = [ L16, const SAMPLE_CARDS = [ L23, onPress L84, onPress L105|no direct query|review|integrated, UI untested|open, deny, reload
 learning/mind-maps.tsx|learner|direct|const MIND_MAPS = [ L14, const CONCEPT_NODES = [ L21, onPress L44, onPress L76|no direct query|review|disabled, missing integration|open, deny, reload
 learning/practice-test.tsx|learner|direct|const PRACTICE_TESTS = [ L14, const TEST_QUESTIONS = [ L21, onPress L101, onPress L219|no direct query|review|disabled, missing integration|open, deny, reload
 learning/simulations.tsx|learner|direct|const SIMULATION_CATEGORIES = [ L14, const SIMULATIONS = [ L16, const SIMULATION_STEPS = [ L67, onPress L107|no direct query|review|disabled, missing integration|open, deny, reload
@@ -120,7 +120,7 @@ role-selection.tsx|learner|app/login.tsx, app/welcome.tsx|const ROLES = [ L22, o
 search/index.tsx|learner|app/(student)/explore.tsx, app/search/results.tsx|const RECENT_SEARCHES = [ L13, const TRENDING_SEARCHES = [ L14, const POPULAR_INSTRUCTORS = [ L15, onPress L37|no direct query|review|redirect /explore|open, deny, reload
 search/results.tsx|learner|app/search/index.tsx|onPress L40, onPress L43, onPress L54, onPress L67|no direct query|review|redirect /explore|open, deny, reload
 settings/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
-settings/about.tsx|learner|direct|const FEATURES = [ L13, const TEAM_LINKS = [ L20, onPress L36|no direct query|review|disabled, missing integration|open, deny, reload
+settings/about.tsx|learner|direct|const FEATURES = [ L13, const TEAM_LINKS = [ L20, onPress L36|no direct query|review|integrated, UI untested|open, deny, reload
 settings/index.tsx|learner|app/(student)/dashboard.tsx, app/(tabs)/profile.tsx|useAuth L2, onPress L24, onPress L34, onPress L43|no direct query|review|redirect /account|open, deny, reload
 settings/notifications.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L27|no direct query|review|disabled, missing integration|open, deny, reload
 settings/privacy.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L26|no direct query|review|disabled, missing integration|open, deny, reload
@@ -138,3 +138,4 @@ wishlist/index.tsx|learner|direct|const WISHLIST_COURSES = [ L13, onPress L58|no
 auth/callback.tsx|session|direct or tab|new route|Supabase|high|kept or integrated, UI untested|UI pending
 messages/[threadId].tsx|session|direct or tab|new route|Supabase|high|kept or integrated, UI untested|UI pending
 signin.tsx|guest|direct|alias|Auth|high|/login|pending
+verify/[id].tsx|public|certificate link|issue date and course or revocation|verify_certificate|high|new|unknown ID returned null via hosted API, UI pending

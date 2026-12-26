@@ -1,5 +1,6 @@
 import { db, read } from "@/lib/client";
-import { Page, Panel, Label, useRows } from "@/components/platform/ui";
+import { router } from "expo-router";
+import { Page, Action, Panel, Label, useRows } from "@/components/platform/ui";
 export default function Certificates() {
   const { value, status } = useRows(
     () =>
@@ -23,6 +24,12 @@ export default function Certificates() {
           <Label>{new Date(c.issued_at).toLocaleDateString()}</Label>
           <Label>Course {c.course}</Label>
           <Label>Certificate {c.id}</Label>
+          <Action
+            label="Verify certificate"
+            onPress={() =>
+              router.push({ pathname: "/verify/[id]", params: { id: c.id } })
+            }
+          />
         </Panel>
       ))}
     </Page>

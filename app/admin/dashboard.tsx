@@ -28,6 +28,11 @@ export default function Admin() {
         label="Audit log"
         onPress={() => router.push("/admin/system-logs")}
       />
+      <Action
+        label="Support and reports"
+        quiet
+        onPress={() => router.push("/admin/moderation")}
+      />
       {status}
       {value?.length === 0 && <Label>No pending applications.</Label>}
       {value?.map((a) => (

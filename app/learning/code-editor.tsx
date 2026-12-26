@@ -1,1 +1,4 @@
-export { default } from "@/components/platform/Unavailable";
+import { Library } from "@/components/platform/Library";
+export default function Screen() {
+  return <Library kind="code" />;
+}

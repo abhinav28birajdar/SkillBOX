@@ -128,7 +128,7 @@ function Grade({
   );
 }
 export default function Lesson() {
-  const { id: lid } = useLocalSearchParams<{ id: string }>(),
+  const { id: lid, at } = useLocalSearchParams<{ id: string; at?: string }>(),
     { user } = useAuth();
   const [note, set] = useState(""),
     [response, write] = useState(""),
@@ -160,6 +160,9 @@ export default function Lesson() {
       ),
     ]);
     return {
+      marked: await read(
+        db.from("bookmarks").select("seconds").eq("lesson", lid).maybeSingle(),
+      ),
       lesson,
       progress,
       notes,
@@ -188,7 +191,11 @@ export default function Lesson() {
                 key={lid}
                 lid={lid}
                 url={v.url}
-                start={v.progress?.seconds || 0}
+                start={
+                  at && /^\d{1,5}$/.test(at)
+                    ? Number(at)
+                    : v.progress?.seconds || 0
+                }
                 revision={v.progress?.revision || 0}
                 teacher={v.teacher}
                 time={time}
@@ -286,6 +293,29 @@ export default function Lesson() {
             {v.progress?.completed && <Label>✓ Completed</Label>}
           </Panel>
           <Panel>
+            <Action
+              label={v.marked ? "Remove bookmark" : "Bookmark lesson"}
+              onPress={async () => {
+                if (v.marked)
+                  await read(
+                    db
+                      .from("bookmarks")
+                      .delete()
+                      .eq("lesson", lid)
+                      .select()
+                      .single(),
+                  );
+                else
+                  await read(
+                    db
+                      .from("bookmarks")
+                      .insert({ lesson: lid, seconds: time.current })
+                      .select()
+                      .single(),
+                  );
+                refresh();
+              }}
+            />
             <Label title>Private notes</Label>
             {v.notes.map((n) => (
               <Label key={n.id}>

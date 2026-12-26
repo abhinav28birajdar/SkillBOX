@@ -199,6 +199,11 @@ export default function Account() {
         label="Certificates"
         onPress={() => router.push("/certificates")}
       />
+      <Action
+        quiet
+        label="About SkillBOX"
+        onPress={() => router.push("/settings/about")}
+      />
       <Action quiet label="Support" onPress={() => router.push("/support")} />
       <Action quiet label="Sign out" onPress={signOut} />
     </Page>

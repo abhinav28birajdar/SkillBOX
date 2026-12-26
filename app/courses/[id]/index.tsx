@@ -106,6 +106,14 @@ export default function Detail() {
             />
             {(v.own || v.enrolled) && (
               <Action
+                label="Discussion"
+                onPress={() =>
+                  router.push({ pathname: "/forums", params: { course: id } })
+                }
+              />
+            )}
+            {(v.own || v.enrolled) && (
+              <Action
                 label="Classes"
                 onPress={() =>
                   router.push({ pathname: "/classes", params: { course: id } })

@@ -126,7 +126,48 @@ create publication supabase_realtime;
   await sql("select grade($1,$2,86,'good')", task, student);
   await login(student);
   assert.equal((await sql("select * from certificates")).length, 1);
-  assert.equal((await sql("select * from notifications")).length, 2);
+  assert.equal((await sql("select * from notifications")).length, 3);
+  const { id: credential } = await one("select id from certificates");
+  await db.exec("reset role;set role anon");
+  assert.match(
+    (await one("select verify_certificate($1) status", credential)).status,
+    /Issued/,
+  );
+  await assert.rejects(sql("select * from certificates"), /permission denied/);
+  await db.exec("reset role");
+  await sql("update certificates set revoked_at=now() where id=$1", credential);
+  assert.equal(
+    (await one("select verify_certificate($1) status", credential)).status,
+    "Revoked",
+  );
+  await login(student);
+  const client = randomUUID();
+  for (let i = 0; i < 2; i++)
+    await sql("select post_message($1,$2,'Question')", cid, client);
+  assert.equal((await sql("select * from posts")).length, 1);
+  await sql(
+    "insert into study_items(kind,title,body) values('flashcard','Question','Answer')",
+  );
+  await sql("insert into bookmarks(lesson) values($1)", article);
+  const { id: ticket } = await one(
+    "insert into tickets(category,body) values('support','Please help') returning id",
+  );
+  await assert.rejects(
+    sql("select handle_ticket($1,'resolved','fixed')", ticket),
+    /Administrator/,
+  );
+  await login(other);
+  for (const table of ["posts", "study_items", "bookmarks", "tickets"])
+    assert.deepEqual(await sql("select * from " + table), []);
+  await assert.rejects(
+    sql("select post_message($1,$2,'Blocked')", cid, randomUUID()),
+    /membership/,
+  );
+  await login(admin);
+  await sql("select handle_ticket($1,'resolved','fixed')", ticket);
+  await login(student);
+  assert.equal((await one("select status from tickets")).status, "resolved");
+
   await login(other);
   await login(student);
   const { tid } = await one("select contact_teacher($1) tid", cid);
@@ -158,13 +199,8 @@ create publication supabase_realtime;
   );
   assert.deepEqual(await sql("select * from messages"), []);
 
-  for (const table of [
-    "certificates",
-    "notifications",
-    "progress",
-    "attempts",
-    "submissions",
-  ])
+  assert.equal((await sql("select * from notifications")).length, 1);
+  for (const table of ["certificates", "progress", "attempts", "submissions"])
     assert.deepEqual(await sql("select * from " + table), []);
   await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);

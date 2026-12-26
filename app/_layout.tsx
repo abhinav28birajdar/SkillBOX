@@ -36,7 +36,7 @@ function Root() {
     "signin",
     "(auth)",
   ].includes(segment);
-  const callback = ["auth", "reset-password"].includes(segment);
+  const callback = ["verify", "auth", "reset-password"].includes(segment);
   if (!session && !guest && !callback) return <Redirect href="/welcome" />;
   if (user && guest) return <Redirect href="/" />;
   if (user && !user.username && !callback && segment !== "profile-setup")

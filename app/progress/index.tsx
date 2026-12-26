@@ -47,6 +47,28 @@ export default function Progress() {
   return (
     <Page title="Study history">
       {status}
+      <Panel>
+        <Action
+          label="Bookmarks"
+          quiet
+          onPress={() => router.push("/bookmarks")}
+        />
+        <Action
+          label="Flashcards"
+          quiet
+          onPress={() => router.push("/learning/flashcards")}
+        />
+        <Action
+          label="Code notebook"
+          quiet
+          onPress={() => router.push("/learning/code-editor")}
+        />
+        <Action
+          label="Learning goals"
+          quiet
+          onPress={() => router.push("/learning-paths")}
+        />
+      </Panel>
       {value?.length === 0 && (
         <Label>Enroll in a course to start tracking progress.</Label>
       )}
