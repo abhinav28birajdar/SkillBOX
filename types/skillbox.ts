@@ -215,6 +215,7 @@ type Tables = {
       client_id: string;
       body: string;
       created_at: string;
+      attachment: string | null;
     };
     Insert: {
       id?: number;
@@ -223,6 +224,7 @@ type Tables = {
       client_id: string;
       body: string;
       created_at?: string;
+      attachment?: string | null;
     };
     Update: Partial<Tables["messages"]["Insert"]>;
     Relationships: [];
@@ -308,6 +310,7 @@ type Tables = {
       timezone: string;
       quiet_start: number;
       quiet_end: number;
+      recent: string[];
     };
     Insert: {
       owner?: string;
@@ -319,6 +322,7 @@ type Tables = {
       timezone?: string;
       quiet_start?: number;
       quiet_end?: number;
+      recent?: string[];
     };
     Update: Partial<Tables["preferences"]["Insert"]>;
     Relationships: [];
@@ -375,6 +379,22 @@ type Tables = {
     Update: Partial<Tables["progress"]["Insert"]>;
     Relationships: [];
   };
+  quiz_drafts: {
+    Row: {
+      lesson: string;
+      student: string;
+      choice: number | null;
+      flagged: boolean;
+    };
+    Insert: {
+      lesson: string;
+      student?: string;
+      choice?: number | null;
+      flagged?: boolean;
+    };
+    Update: Partial<Tables["quiz_drafts"]["Insert"]>;
+    Relationships: [];
+  };
   referrals: {
     Row: { owner: string; inviter: string; created_at: string };
     Insert: { owner: string; inviter: string; created_at?: string };
@@ -388,6 +408,7 @@ type Tables = {
       title: string;
       due_at: string;
       delivered: boolean;
+      booking: string | null;
     };
     Insert: {
       id?: string;
@@ -395,13 +416,24 @@ type Tables = {
       title: string;
       due_at: string;
       delivered?: boolean;
+      booking?: string | null;
     };
     Update: Partial<Tables["reminders"]["Insert"]>;
     Relationships: [];
   };
   reservations: {
-    Row: { id: string; session_id: string; student: string };
-    Insert: { id?: string; session_id: string; student: string };
+    Row: {
+      id: string;
+      session_id: string;
+      student: string;
+      attended: boolean | null;
+    };
+    Insert: {
+      id?: string;
+      session_id: string;
+      student: string;
+      attended?: boolean | null;
+    };
     Update: Partial<Tables["reservations"]["Insert"]>;
     Relationships: [];
   };
@@ -444,6 +476,7 @@ type Tables = {
       body: string;
       score: number | null;
       feedback: string | null;
+      attachment: string | null;
     };
     Insert: {
       lesson: string;
@@ -451,6 +484,7 @@ type Tables = {
       body: string;
       score?: number | null;
       feedback?: string | null;
+      attachment?: string | null;
     };
     Update: Partial<Tables["submissions"]["Insert"]>;
     Relationships: [];
@@ -531,6 +565,10 @@ export type Database = {
         Args: { lid: string; selection: number };
         Returns: boolean;
       };
+      archive_course: {
+        Args: { cid: string; archived: boolean; reason: string };
+        Returns: undefined;
+      };
       checkpoint: {
         Args: {
           lid: string;
@@ -575,15 +613,32 @@ export type Database = {
       publish_course: { Args: { cid: string }; Returns: undefined };
       redeem_invite: { Args: { invite: string }; Returns: undefined };
       reserve: { Args: { sid: string }; Returns: string };
+      send_file: {
+        Args: {
+          tid: string;
+          nonce: string;
+          content: string;
+          object_path: string;
+        };
+        Returns: number;
+      };
       send_message: {
         Args: { tid: string; nonce: string; content: string };
         Returns: number;
       };
       set_publishing: { Args: { enabled: boolean }; Returns: undefined };
       standings: { Args: {}; Returns: { handle: string; points: number }[] };
+      submit_file: {
+        Args: { lid: string; response: string; object_path: string };
+        Returns: undefined;
+      };
       submit_work: {
         Args: { lid: string; response: string };
         Returns: undefined;
+      };
+      thread_summary: {
+        Args: {};
+        Returns: { tid: string; unread: number; latest: string | null }[];
       };
       verify_certificate: { Args: { credential: string }; Returns: string };
     };

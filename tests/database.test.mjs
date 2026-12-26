@@ -123,12 +123,49 @@ create publication supabase_realtime;
     sql("select * from skillbox_private.answers"),
     /permission denied/,
   );
+  await sql(
+    "insert into quiz_drafts(lesson,choice,flagged) values($1,1,true)",
+    quiz,
+  );
+  await login(other);
+  assert.deepEqual(await sql("select * from quiz_drafts"), []);
+  await login(student);
   for (const n of [1, 2])
     assert.equal(
       (await one("select answer_quiz($1,$2) as ok", quiz, n)).ok,
       n === 2,
     );
+  assert.deepEqual(await sql("select * from quiz_drafts"), []);
+  const workPath = student + "/" + task + "/" + randomUUID() + ".pdf";
+  await sql("insert into storage.objects values('attachments',$1)", workPath);
+  await sql("select submit_file($1,'My solution',$2)", task, workPath);
+  await login(other);
+  assert.deepEqual(
+    await sql("select name from storage.objects where bucket_id='attachments'"),
+    [],
+  );
+  await login(teacher);
+  assert.deepEqual(
+    await sql("select name from storage.objects where bucket_id='attachments'"),
+    [{ name: workPath }],
+  );
+  await sql(
+    "update lessons set deadline=now()+interval '1 day' where id=$1",
+    task,
+  );
+  await login(student);
+  assert.deepEqual(
+    await sql(
+      "update lessons set deadline=null where id=$1 returning id",
+      task,
+    ),
+    [],
+  );
   await sql("select submit_work($1,'My solution')", task);
+  assert.equal(
+    (await one("select attachment from submissions")).attachment,
+    null,
+  );
   await assert.rejects(
     sql("select grade($1,$2,99,'good')", task, student),
     /Instructor/,
@@ -188,7 +225,15 @@ create publication supabase_realtime;
     await sql("select send_message($1,$2,'Hello')", tid, nonce);
   await login(teacher);
   assert.equal((await sql("select * from messages")).length, 1);
+  assert.equal(
+    Number((await one("select unread from thread_summary()")).unread),
+    1,
+  );
   await sql("select mark_read($1,1)", tid);
+  assert.equal(
+    Number((await one("select unread from thread_summary()")).unread),
+    0,
+  );
   assert.equal(
     Number((await one("select last_read from thread_participants")).last_read),
     1,
@@ -214,6 +259,24 @@ create publication supabase_realtime;
   assert.deepEqual(
     await one("select reserve($1)", sid),
     await one("select reserve($1)", sid),
+  );
+  const scheduled = await one(
+    "select due_at from reminders where booking is not null",
+  );
+  assert.ok(scheduled);
+  await login(teacher);
+  await sql(
+    "update live_sessions set scheduled_at=scheduled_at+interval '1 hour' where id=$1",
+    sid,
+  );
+  await login(student);
+  assert.notDeepEqual(
+    await one("select due_at from reminders where booking is not null"),
+    scheduled,
+  );
+  assert.deepEqual(
+    await sql("update reservations set attended=true returning id"),
+    [],
   );
   await login(other);
   await sql("select enroll($1)", cid);
@@ -307,6 +370,49 @@ create publication supabase_realtime;
   await assert.rejects(
     sql("select allow_download($1,false)", video),
     /Instructor/,
+  );
+  await login(admin);
+  await login(student);
+  await assert.rejects(
+    sql("select archive_course($1,true,'Retire')", videoCourse),
+    /unavailable/,
+  );
+  await login(teacher);
+  await sql("select archive_course($1,true,'Retire')", videoCourse);
+  await login(other);
+  await assert.rejects(sql("select enroll($1)", videoCourse), /unavailable/);
+  const chatPath = student + "/" + tid + "/" + randomUUID() + ".jpg";
+  await assert.rejects(
+    sql("insert into storage.objects values('attachments',$1)", chatPath),
+    /row-level/,
+  );
+  await login(student);
+  assert.equal(
+    (await sql("select id from lessons where id=$1", video)).length,
+    1,
+  );
+  await sql("insert into storage.objects values('attachments',$1)", chatPath);
+  const fileNonce = randomUUID();
+  for (let n = 0; n < 2; n++)
+    await sql("select send_file($1,$2,'Photo',$3)", tid, fileNonce, chatPath);
+  await login(teacher);
+  assert.equal(
+    (await sql("select name from storage.objects where name=$1", chatPath))
+      .length,
+    1,
+  );
+  assert.equal(
+    (await sql("select id from messages where attachment=$1", chatPath)).length,
+    1,
+  );
+  await login(other);
+  assert.deepEqual(
+    await sql("select name from storage.objects where name=$1", chatPath),
+    [],
+  );
+  await assert.rejects(
+    sql("select send_file($1,$2,'Photo',$3)", tid, randomUUID(), chatPath),
+    /Invalid/,
   );
   await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);

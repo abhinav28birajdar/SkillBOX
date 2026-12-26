@@ -21,7 +21,10 @@ export function Access({
   mode: keyof typeof titles;
   recovery?: { token: string; until: number };
 }) {
-  const { address: raw } = useLocalSearchParams<{ address?: string }>();
+  const { address: raw, intent } = useLocalSearchParams<{
+    address?: string;
+    intent?: string;
+  }>();
   const address = typeof raw === "string" ? raw : "";
   const [email, setEmail] = useState(address || ""),
     [password, setPassword] = useState(""),
@@ -109,6 +112,12 @@ export function Access({
   return (
     <Page title={titles[mode]}>
       <Panel>
+        {mode === "signup" && intent === "teach" && (
+          <Label>
+            After verification, open Profile and select Teach on SkillBOX to
+            submit your experience.
+          </Label>
+        )}
         {mode === "verify" && (
           <Label>
             Open the email link on this device or enter your sign-up code.

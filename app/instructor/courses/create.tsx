@@ -13,6 +13,7 @@ import {
   useRows,
 } from "@/components/platform/ui";
 import type { Row } from "@/types/skillbox";
+import { Due } from "@/components/platform/Due";
 export default function Create() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { user } = useAuth();
@@ -117,6 +118,9 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
               {l.position}. {l.title}
             </Label>
             <Label>{l.body}</Label>
+            {l.kind === "assignment" && (
+              <Due lesson={l.id} deadline={l.deadline} refresh={refresh} />
+            )}
             {l.kind === "video" && (
               <Action
                 quiet

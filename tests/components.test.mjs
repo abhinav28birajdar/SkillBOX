@@ -82,3 +82,16 @@ test("printable certificate treats every supplied field as text", () => {
   assert.match(html, /A &amp; B/);
   assert.match(html, /&lt;img src=x&gt;/);
 });
+test("catalog escapes pattern operators and limits personal history", () => {
+  const { escapeLike, interests, recentSearch } = loadPure("discovery");
+  assert.equal(escapeLike("50%_"), "50\\%\\_");
+  assert.deepEqual(interests("React, react;Math"), ["react", "math"]);
+  assert.deepEqual(recentSearch(" React ", ["react", "iOS"]), ["React", "iOS"]);
+  assert.equal(
+    recentSearch(
+      "new",
+      Array.from({ length: 10 }, (_, i) => String(i)),
+    ).length,
+    8,
+  );
+});

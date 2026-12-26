@@ -71,9 +71,10 @@ export default function Reminders() {
           <Label title>{r.title}</Label>
           <Label>
             {new Date(r.due_at).toLocaleString()} ·{" "}
-            {r.delivered ? "Delivered" : "Scheduled"}
+            {r.delivered ? "Processed" : "Scheduled"}
           </Label>
-          {Platform.OS !== "web" &&
+          {!r.booking &&
+            Platform.OS !== "web" &&
             local.value &&
             Date.parse(r.due_at) > Date.now() &&
             !r.delivered && (

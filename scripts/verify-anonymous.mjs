@@ -26,6 +26,8 @@ for (const schema of ["skillbox_private", "skillbox_rpc"]) {
   assert.equal(response.status, 406);
 }
 const endpoints = [
+  "quiz_drafts",
+  "rpc/thread_summary",
   "preferences",
   "reminders",
   "thread_settings",

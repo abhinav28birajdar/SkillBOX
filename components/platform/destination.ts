@@ -10,6 +10,8 @@ export function destination(
     if (area === "lessons" && sub === "video")
       return { pathname: "/lessons/[id]/video", params: { id } };
     if (sub !== undefined) return null;
+    if (area === "classes")
+      return { pathname: "/classes/[id]", params: { id } };
     if (area === "courses")
       return { pathname: "/courses/[id]", params: { id } };
     if (area === "messages")

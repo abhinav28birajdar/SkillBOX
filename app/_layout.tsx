@@ -51,7 +51,12 @@ function Root() {
       </Page>
     );
   if (loading || (session && !user && !error))
-    return <ActivityIndicator style={{ flex: 1 }} />;
+    return (
+      <Page title="Opening SkillBOX" back={false}>
+        <ActivityIndicator accessibilityLabel="Restoring your session" />
+        <Label muted>Checking your account and course access…</Label>
+      </Page>
+    );
   if (session && error)
     return (
       <Page title="Account unavailable" back={false}>

@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
 import { Page, Label, Panel, Field, Action, useRows } from "./ui";
+import { escapeLike, interests, recentSearch } from "./discovery";
 export function Catalog({
   mode,
 }: {
@@ -10,6 +11,41 @@ export function Catalog({
 }) {
   const { user } = useAuth(),
     id = user!.id;
+  const [category, choose] = useState(""),
+    [language, languageSet] = useState(""),
+    [difficulty, level] = useState(""),
+    [sort, order] = useState(false),
+    [filters, apply] = useState({ category: "", language: "", difficulty: "" });
+  const history = useRows(
+    async () =>
+      mode === "Explore"
+        ? (await read(db.from("preferences").select("recent").maybeSingle()))
+            ?.recent || []
+        : [],
+    id + mode,
+  );
+  const picks = useRows(
+    async () => {
+      if (mode !== "Home") return [];
+      const terms = interests(user!.interests);
+      const results = await Promise.all(
+        terms.slice(0, 3).map(async (term) => ({
+          term,
+          courses: await read(
+            db
+              .from("courses")
+              .select("id,title")
+              .eq("status", "published")
+              .ilike("category", "%" + escapeLike(term) + "%")
+              .order("created_at", { ascending: false })
+              .limit(3),
+          ),
+        })),
+      );
+      return results.filter((x) => x.courses.length);
+    },
+    id + mode + user!.interests,
+  );
   const [term, type] = useState(""),
     [search, set] = useState(""),
     [page, go] = useState(0);
@@ -31,20 +67,42 @@ export function Catalog({
       let query = db
         .from("courses")
         .select("*")
-        .order("created_at", { ascending: false })
+        .order(sort ? "title" : "created_at", { ascending: sort })
         .order("id");
       if (mode === "Teaching") query = query.eq("teacher", id);
-      else query = query.eq("status", "published");
+      else if (mode !== "My Learning") query = query.eq("status", "published");
+      if (
+        (mode === "My Learning" && !enrolled.length) ||
+        (mode === "Wishlist" && !saved.length)
+      )
+        return {
+          rows: [],
+          progress: progress[0],
+          unread: unread.length,
+          complete: new Set<string>(),
+        };
+      for (const field of ["category", "language", "difficulty"] as const)
+        if (filters[field])
+          query = query.ilike(field, "%" + escapeLike(filters[field]) + "%");
       if (mode === "My Learning" || mode === "Wishlist")
         query = query.in(
           "id",
           (mode === "Wishlist" ? saved : enrolled).map((e) => e.course),
         );
-      if (search) query = query.ilike("title", "%" + search + "%");
+      if (search) query = query.ilike("title", "%" + escapeLike(search) + "%");
       const rows = await read(query.range(page * 15, page * 15 + 15));
-      return { rows, progress: progress[0], unread: unread.length };
+      const complete = new Set(
+        mode === "My Learning"
+          ? (
+              await read(
+                db.from("certificates").select("course").eq("student", id),
+              )
+            ).map((c) => c.course)
+          : [],
+      );
+      return { rows, progress: progress[0], unread: unread.length, complete };
     },
-    [id, mode, search, page].join(":"),
+    JSON.stringify([id, mode, search, page, filters, sort]),
     "progress",
     "student=eq." + id,
   );
@@ -118,7 +176,26 @@ export function Catalog({
             label="Upcoming classes"
             onPress={() => router.push("/classes")}
           />
-          <Label title>Recently published</Label>
+          {picks.status}
+          {picks.value?.map((p) => (
+            <Panel key={p.term}>
+              <Label title>Because you chose {p.term}</Label>
+              {p.courses.map((c) => (
+                <Action
+                  quiet
+                  key={c.id}
+                  label={c.title}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/courses/[id]",
+                      params: { id: c.id },
+                    })
+                  }
+                />
+              ))}
+            </Panel>
+          ))}
+          <Label title>Newest courses</Label>
         </>
       )}
       {mode === "Teaching" && (
@@ -129,13 +206,90 @@ export function Catalog({
       )}
       {mode === "Explore" && (
         <Panel>
-          <Field label="Course title" value={term} onChangeText={type} />
+          <Field
+            label="Course title"
+            maxLength={80}
+            value={term}
+            onChangeText={type}
+          />
+          <Field
+            label="Category or skill"
+            value={category}
+            onChangeText={choose}
+          />
+          <Field label="Language" value={language} onChangeText={languageSet} />
+          <Field label="Difficulty" value={difficulty} onChangeText={level} />
           <Action
-            label="Search"
+            quiet
+            label={sort ? "Order · A to Z" : "Order · newest first"}
             onPress={() => {
-              set(term.trim());
+              order(!sort);
               go(0);
             }}
+          />
+          <Action
+            label="Search"
+            onPress={async () => {
+              apply({
+                category: category.trim(),
+                language: language.trim(),
+                difficulty: difficulty.trim(),
+              });
+              set(term.trim());
+              go(0);
+              if (term.trim() && history.value) {
+                await read(
+                  db.from("preferences").upsert({
+                    owner: id,
+                    recent: recentSearch(term, history.value),
+                  }),
+                );
+                history.refresh();
+              }
+            }}
+          />
+          {history.status}
+          {!!history.value?.length && (
+            <>
+              <Label muted>Recent searches</Label>
+              {history.value.map((t) => (
+                <Action
+                  key={t}
+                  label={t}
+                  quiet
+                  onPress={() => {
+                    type(t);
+                    set(t);
+                    go(0);
+                  }}
+                />
+              ))}
+              <Action
+                quiet
+                label="Clear history"
+                onPress={async () => {
+                  await read(
+                    db
+                      .from("preferences")
+                      .update({ recent: [] })
+                      .eq("owner", id)
+                      .select()
+                      .single(),
+                  );
+                  history.refresh();
+                }}
+              />
+            </>
+          )}
+          <Action
+            quiet
+            label="Find instructors"
+            onPress={() => router.push("/creators")}
+          />
+          <Action
+            quiet
+            label="Learning goals"
+            onPress={() => router.push("/learning-paths")}
           />
           <Action
             quiet
@@ -151,6 +305,12 @@ export function Catalog({
             {[c.category, c.difficulty, c.language].filter(Boolean).join(" · ")}
           </Label>
           <Label title>{c.title}</Label>
+          {mode === "My Learning" && (
+            <Label>
+              {value.complete.has(c.id) ? "✓ Completed" : "In progress"}
+            </Label>
+          )}
+          {mode === "Teaching" && <Label>{c.status}</Label>}
           <Label>{c.description}</Label>
           <Action
             label={c.status === "draft" ? "Continue draft" : "View course"}

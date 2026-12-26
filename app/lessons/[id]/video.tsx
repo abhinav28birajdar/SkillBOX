@@ -13,6 +13,9 @@ import {
   useRows,
 } from "@/components/platform/ui";
 import type { Row } from "@/types/skillbox";
+import { Attach, Attachment } from "@/components/platform/Attachment";
+import { Due } from "@/components/platform/Due";
+import { Quiz } from "@/components/platform/Quiz";
 function Player({
   url,
   lid,
@@ -153,6 +156,7 @@ function Grade({
   return (
     <Panel>
       <Label>{work.body}</Label>
+      <Attachment path={work.attachment} />
       {work.score === null ? (
         <>
           <Field
@@ -189,6 +193,7 @@ function Grade({
 export default function Lesson() {
   const { id: lid, at } = useLocalSearchParams<{ id: string; at?: string }>(),
     { user } = useAuth();
+  const [file, attach] = useState("");
   const [note, set] = useState(""),
     [response, write] = useState(""),
     time = useRef(0),
@@ -280,24 +285,17 @@ export default function Lesson() {
             )}
             {v.lesson.kind === "quiz" ? (
               <>
-                <Label>Choose one answer · Three attempts</Label>
-                {v.lesson.choices?.map((choice, i) => (
-                  <Action
-                    key={i}
-                    label={choice}
-                    disabled={
-                      v.teacher ||
-                      v.attempts.length >= 3 ||
-                      v.progress?.completed
-                    }
-                    onPress={async () => {
-                      await read(
-                        db.rpc("answer_quiz", { lid, selection: i + 1 }),
-                      );
-                      refresh();
-                    }}
-                  />
-                ))}
+                <Quiz
+                  key={lid + v.attempts.length}
+                  lesson={lid}
+                  choices={v.lesson.choices || []}
+                  refresh={refresh}
+                  remaining={
+                    v.teacher || v.progress?.completed
+                      ? 0
+                      : Math.max(0, 3 - v.attempts.length)
+                  }
+                />
                 {v.attempts.map((a, i) => (
                   <Label key={a.id}>
                     Attempt {i + 1} · {a.passed ? "Passed" : "Incorrect"}
@@ -306,17 +304,34 @@ export default function Lesson() {
               </>
             ) : v.lesson.kind === "assignment" ? (
               <>
+                {v.teacher ? (
+                  <Due
+                    lesson={lid}
+                    deadline={v.lesson.deadline}
+                    refresh={refresh}
+                  />
+                ) : (
+                  <Label>
+                    {v.lesson.deadline
+                      ? "Due " + new Date(v.lesson.deadline).toLocaleString()
+                      : "No deadline"}
+                  </Label>
+                )}
                 {v.work.map((s) =>
                   v.teacher ? (
                     <Grade key={s.student} work={s} refresh={refresh} />
                   ) : (
-                    <Label key={s.student}>
-                      {s.body} · {s.score ?? "Awaiting review"} {s.feedback}
-                    </Label>
+                    <Panel key={s.student}>
+                      <Label>
+                        {s.body} · {s.score ?? "Awaiting review"} {s.feedback}
+                      </Label>
+                      <Attachment path={s.attachment} />
+                    </Panel>
                   ),
                 )}
                 {!v.teacher && !v.progress?.completed && (
                   <>
+                    <Attach target={lid} path={file} select={attach} />
                     <Field
                       label="Your solution"
                       value={response}
@@ -325,8 +340,25 @@ export default function Lesson() {
                     />
                     <Action
                       label="Submit work"
+                      disabled={
+                        (!file && !response.trim()) ||
+                        !!(
+                          v.lesson.deadline &&
+                          Date.parse(v.lesson.deadline) < Date.now()
+                        )
+                      }
                       onPress={async () => {
-                        await read(db.rpc("submit_work", { lid, response }));
+                        if (file)
+                          await read(
+                            db.rpc("submit_file", {
+                              lid,
+                              response: response.trim() || "Attachment",
+                              object_path: file,
+                            }),
+                          );
+                        else
+                          await read(db.rpc("submit_work", { lid, response }));
+                        attach("");
                         write("");
                         refresh();
                       }}

@@ -22,7 +22,7 @@ npm test exercises three ThemedText cases using a React server renderer with a n
 
 ## Remaining gates
 
-Client screens are implemented but unverified unless listed above. The migration is deployed, while the legacy upgrade, CLI history alignment and full hosted policy tests remain outstanding. The matrix identifies capability limits for the 22 replaced screens. Missing work includes cross-launch return links, verified account erasure, OAuth, onboarding tour, full discovery and analytics, course revisions and archives, offline cold start and queued synchronization, multi-question timed tests, file assignments, group moderation, push delivery, live media, premium tools, policies and complete accessibility and device QA. No real course content was seeded. See [operations](../DEPLOYMENT.md) for required configuration.
+Client screens are implemented but unverified unless listed above. The migration is deployed, while the legacy upgrade, CLI history alignment and full hosted policy tests remain outstanding. The matrix identifies capability limits for the 22 replaced screens. Missing work includes cross-launch return links, verified account erasure, OAuth, full discovery and analytics, course revisions, offline cold start and queued synchronization, multi-question timed tests, device validation of private attachments, group moderation, push delivery, live media, premium tools, policies and complete accessibility and device QA. No real course content was seeded. See [operations](../DEPLOYMENT.md) for required configuration.
 
 ## Follow-up verification
 
@@ -45,3 +45,7 @@ Both [push](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/519599918
 ## RPC isolation
 
 The sixth transaction placed 21 privileged implementations in skillbox_rpc and retained permission-checked invoker functions in public. Keep both skillbox_rpc and skillbox_private outside the exposed schema list. The hosted SQL check counted zero client-executable public definer functions. A fresh Security Advisor scan showed zero errors, warnings and suggestions. The anonymous API check after deployment returned 406 for both internal schemas and 401 for 17 restricted endpoints. The public verifier returned HTTP 200 and null for an unknown credential. Authenticated client workflows still require pilot accounts.
+
+## Learning controls
+
+The seventh transaction returned 34 protected public tables and confirmed private attachment storage. Security Advisor refreshed with zero errors, warnings and suggestions. The database boundary test includes course archive and enrollment continuity, private answer drafts, deadline controls, booking reminder updates, per-recipient unread counts, file visibility and repeated sends. The client includes a welcome tour, role guidance, category recommendations, recent searches, directory, rescheduling, manual attendance, reporting and attachment controls. Signed-in device testing is outstanding. File selection uploads before submission. Abandoned attachments may remain private in storage and need a retention job. Direct message history currently loads in increments up to the API row cap. Class reminders use the inbox. They do not start video or infer attendance.

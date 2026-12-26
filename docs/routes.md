@@ -42,7 +42,7 @@ admin/users/index.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|cons
 ai-tutor/index.tsx|learner|direct|const QUICK_ACTIONS = [ L44, setTimeout L68, onPress L86, onPress L187|no direct query|review|replaced, enrolled lesson search only, AI blocked, UI unverified|open, deny, reload
 bookmarks/index.tsx|learner|direct|const BOOKMARK_TABS = [ L14, const BOOKMARKS = [ L16, onPress L80, onPress L96|no direct query|review|integrated, UI untested|open, deny, reload
 certificates/index.tsx|learner|direct|const CERTIFICATES = [ L13, onPress L52|no direct query|review|kept or integrated, UI untested|open, deny, reload
-classes/[id].tsx|learner|direct|useAuth L3, useAuth L48, .from( L63, onPress L89|@/context/AuthContext, @/lib/supabase, classes|review|redirect /classes|open, deny, reload
+classes/[id].tsx|learner|direct|useAuth L3, useAuth L48, .from( L63, onPress L89|@/context/AuthContext, @/lib/supabase, classes|review|redirect with session filter|open, deny, reload
 classes/index.tsx|learner|app/(creator)/index.tsx, services/messagingService.ts|useAuth L3, useAuth L47, .from( L61, onPress L94|@/context/AuthContext, @/lib/supabase, classes|review|kept or integrated, UI untested|open, deny, reload
 community/index.tsx|learner|app/support.tsx|const SUGGESTED_USERS = [ L14, const ACTIVITY_FEED = [ L44, onPress L95, onPress L101|no direct query|review|redirect /inbox|open, deny, reload
 config-setup.tsx|learner|direct|.from( L91, onPress L105, onPress L129, onPress L239|@/lib/supabase, user_profiles|review|redirect /home|open, deny, reload
@@ -61,7 +61,7 @@ creator/edit-content/[id].tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth
 creator/upload-documentation.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth L26, .from( L47, .from( L127|@/context/AuthContext, @/lib/supabase, skills, content, learning_content|review|redirect /instructor/dashboard|open, deny, reload
 creator/upload-project.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth L26, .from( L47, .from( L127|@/context/AuthContext, @/lib/supabase, skills, content, learning_content|review|redirect /instructor/dashboard|open, deny, reload
 creator/upload-video.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth L26, .from( L47, .from( L127|@/context/AuthContext, @/lib/supabase, skills, content, learning_content|review|redirect /instructor/dashboard|open, deny, reload
-creators/index.tsx|teacher|direct|useAuth L3, useAuth L61, .from( L81, .from( L102|@/context/AuthContext, @/lib/supabase, users, learning_content|review|redirect /instructor/dashboard|open, deny, reload
+creators/index.tsx|session|Explore|useAuth L3, useAuth L61, .from( L81, .from( L102|@/context/AuthContext, @/lib/supabase, users, learning_content|review|published instructors with visible profiles|open, deny, reload
 downloads/index.tsx|learner|direct|const DOWNLOADED_CONTENT = [ L12, onPress L60|no direct query|review|replaced, mobile video cache with 24-hour expiry, UI unverified|open, deny, reload
 feedback.tsx|learner|app/support.tsx|setTimeout L110, onPress L118, onPress L149, onPress L183|no direct query|review|redirect /support|open, deny, reload
 forgot-password.tsx|guest|app/login.tsx, components/auth/EnhancedLoginForm.tsx|setTimeout L33, onPress L76, onPress L79, onPress L93|no direct query|high|kept or integrated, UI untested|open, deny, reload
@@ -116,7 +116,7 @@ profile/index.tsx|learner|app/(creator)/index.tsx, app/(student)/index.tsx|useAu
 progress/index.tsx|learner|direct|const COURSE_PROGRESS = [ L23, const WEEKLY_ACTIVITY = [ L29, onPress L49|no direct query|review|integrated, UI untested|open, deny, reload
 referral/index.tsx|learner|direct|const REWARDS = [ L21, const REFERRAL_HISTORY = [ L27, onPress L52, onPress L80|no direct query|review|replaced, invitation creation and redemption, UI unverified|open, deny, reload
 reset-password.tsx|guest|app/(auth)/forgot-password.tsx, services/authService.ts|setTimeout L41, onPress L49, onPress L66, onPress L105|no direct query|high|kept or integrated, UI untested|open, deny, reload
-role-selection.tsx|learner|app/login.tsx, app/welcome.tsx|const ROLES = [ L22, onPress L80, onPress L109, onPress L134|no direct query|review|redirect /signup|open, deny, reload
+role-selection.tsx|learner|app/login.tsx, app/welcome.tsx|const ROLES = [ L22, onPress L80, onPress L109, onPress L134|no direct query|review|role guidance and signup intent|open, deny, reload
 search/index.tsx|learner|app/(student)/explore.tsx, app/search/results.tsx|const RECENT_SEARCHES = [ L13, const TRENDING_SEARCHES = [ L14, const POPULAR_INSTRUCTORS = [ L15, onPress L37|no direct query|review|redirect /explore|open, deny, reload
 search/results.tsx|learner|app/search/index.tsx|onPress L40, onPress L43, onPress L54, onPress L67|no direct query|review|redirect /explore|open, deny, reload
 settings/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload

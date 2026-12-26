@@ -1,4 +1,5 @@
-import { Redirect } from "expo-router";
-export default function Alias() {
-  return <Redirect href="/classes" />;
+import { Redirect, useLocalSearchParams } from "expo-router";
+export default function Detail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Redirect href={{ pathname: "/classes", params: { session: id } }} />;
 }

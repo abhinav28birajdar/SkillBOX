@@ -13,6 +13,8 @@ import {
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>(),
     { user } = useAuth();
+  const [reason, explain] = useState(""),
+    [confirm, ask] = useState(false);
   const [rating, rate] = useState(""),
     [body, set] = useState("");
   const {
@@ -68,17 +70,47 @@ export default function Detail() {
             )}
             <Label>{v.course.description}</Label>
             <Label>{v.course.outcomes}</Label>
-            {v.teacher && (
-              <Action
-                quiet
-                label="Instructor profile"
-                onPress={() =>
-                  router.push({
-                    pathname: "/profile/[id]",
-                    params: { id: v.course.teacher },
-                  })
-                }
-              />
+            {v.course.status === "archived" && (
+              <Label>Archived · Available to existing learners</Label>
+            )}
+            {v.own && v.course.status !== "draft" && (
+              <Panel>
+                <Field
+                  label="Reason for changing availability"
+                  value={reason}
+                  maxLength={500}
+                  onChangeText={(s) => {
+                    explain(s);
+                    ask(false);
+                  }}
+                />
+                <Action
+                  quiet
+                  disabled={reason.trim().length < 3}
+                  label={
+                    (confirm ? "Confirm · " : "") +
+                    (v.course.status === "archived"
+                      ? "Reopen enrollment"
+                      : "Archive and keep current learners")
+                  }
+                  onPress={async () => {
+                    if (!confirm) {
+                      ask(true);
+                      return;
+                    }
+                    await read(
+                      db.rpc("archive_course", {
+                        cid: id,
+                        archived: v.course.status !== "archived",
+                        reason,
+                      }),
+                    );
+                    ask(false);
+                    explain("");
+                    refresh();
+                  }}
+                />
+              </Panel>
             )}
             {v.own ? (
               <Label>{v.roster.length} learners</Label>
