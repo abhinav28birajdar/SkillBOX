@@ -5,6 +5,13 @@ assert.ok(
   base === "https://stvxrheakkrnytwpdpht.supabase.co" &&
     apikey?.startsWith("sb_publishable_"),
 );
+const verification = await fetch(base + "/rest/v1/rpc/verify_certificate", {
+  method: "POST",
+  headers: { apikey, "Content-Type": "application/json" },
+  body: JSON.stringify({ credential: crypto.randomUUID() }),
+});
+assert.equal(verification.status, 200);
+assert.equal(await verification.json(), null);
 const endpoints = [
   "preferences",
   "reminders",

@@ -30,7 +30,7 @@ export { LoadingSpinner } from './components/ui/LoadingSpinner';
 export { CourseCard } from './components/course/CourseCard';
 export { CourseProgress } from './components/course/CourseProgress';
 export { LessonCard } from './components/course/LessonCard';
-export { VideoPlayer } from './components/course/VideoPlayer';
+
 
 // Chat Components
 export { ChatList } from './components/chat/ChatList';

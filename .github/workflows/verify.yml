@@ -22,6 +22,7 @@ jobs:
       - run: npm test
       - run: npm run types:db && git diff --exit-code types/skillbox.ts
       - run: npx expo install --check
+      - run: npx expo config --type introspect --json | node scripts/check-permissions.cjs
       - name: Check repository for tracked private credentials
         run: |
           test -z "$(git ls-files .env '.env.*' '*.jks' '*.p8' '*.p12' '*.keystore' '*.pfx' '*.mobileprovision' 'credentials.json' '*firebase-adminsdk*.json' ':!.env.example')"
