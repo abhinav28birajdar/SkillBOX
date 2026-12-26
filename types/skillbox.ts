@@ -57,6 +57,12 @@ type Tables = {
     Update: Partial<Tables["audit_log"]["Insert"]>;
     Relationships: [];
   };
+  awards: {
+    Row: { owner: string; lesson: string; xp: number; earned_at: string };
+    Insert: { owner: string; lesson: string; xp: number; earned_at?: string };
+    Update: Partial<Tables["awards"]["Insert"]>;
+    Relationships: [];
+  };
   bookmarks: {
     Row: { student: string; lesson: string; seconds: number };
     Insert: { student?: string; lesson: string; seconds?: number };
@@ -121,6 +127,36 @@ type Tables = {
     Update: Partial<Tables["enrollments"]["Insert"]>;
     Relationships: [];
   };
+  group_members: {
+    Row: { circle: string; member: string };
+    Insert: { circle: string; member?: string };
+    Update: Partial<Tables["group_members"]["Insert"]>;
+    Relationships: [];
+  };
+  group_posts: {
+    Row: {
+      id: string;
+      circle: string;
+      author: string;
+      body: string;
+      created_at: string;
+    };
+    Insert: {
+      id?: string;
+      circle: string;
+      author?: string;
+      body: string;
+      created_at?: string;
+    };
+    Update: Partial<Tables["group_posts"]["Insert"]>;
+    Relationships: [];
+  };
+  invitations: {
+    Row: { owner: string; code: string; redemptions: number };
+    Insert: { owner?: string; code?: string; redemptions?: number };
+    Update: Partial<Tables["invitations"]["Insert"]>;
+    Relationships: [];
+  };
   lessons: {
     Row: {
       id: string;
@@ -133,6 +169,7 @@ type Tables = {
       media: string | null;
       choices: string[] | null;
       deadline: string | null;
+      downloadable: boolean;
     };
     Insert: {
       id?: string;
@@ -145,6 +182,7 @@ type Tables = {
       media?: string | null;
       choices?: string[] | null;
       deadline?: string | null;
+      downloadable?: boolean;
     };
     Update: Partial<Tables["lessons"]["Insert"]>;
     Relationships: [];
@@ -231,6 +269,12 @@ type Tables = {
     Update: Partial<Tables["notifications"]["Insert"]>;
     Relationships: [];
   };
+  platform_settings: {
+    Row: { singleton: boolean; publishing: boolean };
+    Insert: { singleton?: boolean; publishing?: boolean };
+    Update: Partial<Tables["platform_settings"]["Insert"]>;
+    Relationships: [];
+  };
   posts: {
     Row: {
       id: string;
@@ -251,6 +295,32 @@ type Tables = {
       created_at?: string;
     };
     Update: Partial<Tables["posts"]["Insert"]>;
+    Relationships: [];
+  };
+  preferences: {
+    Row: {
+      owner: string;
+      ranked: boolean;
+      messages: boolean;
+      learning: boolean;
+      classes: boolean;
+      push: boolean;
+      timezone: string;
+      quiet_start: number;
+      quiet_end: number;
+    };
+    Insert: {
+      owner?: string;
+      ranked?: boolean;
+      messages?: boolean;
+      learning?: boolean;
+      classes?: boolean;
+      push?: boolean;
+      timezone?: string;
+      quiet_start?: number;
+      quiet_end?: number;
+    };
+    Update: Partial<Tables["preferences"]["Insert"]>;
     Relationships: [];
   };
   profiles: {
@@ -305,6 +375,30 @@ type Tables = {
     Update: Partial<Tables["progress"]["Insert"]>;
     Relationships: [];
   };
+  referrals: {
+    Row: { owner: string; inviter: string; created_at: string };
+    Insert: { owner: string; inviter: string; created_at?: string };
+    Update: Partial<Tables["referrals"]["Insert"]>;
+    Relationships: [];
+  };
+  reminders: {
+    Row: {
+      id: string;
+      owner: string;
+      title: string;
+      due_at: string;
+      delivered: boolean;
+    };
+    Insert: {
+      id?: string;
+      owner?: string;
+      title: string;
+      due_at: string;
+      delivered?: boolean;
+    };
+    Update: Partial<Tables["reminders"]["Insert"]>;
+    Relationships: [];
+  };
   reservations: {
     Row: { id: string; session_id: string; student: string };
     Insert: { id?: string; session_id: string; student: string };
@@ -315,6 +409,12 @@ type Tables = {
     Row: { student: string; course: string; rating: number; body: string };
     Insert: { student?: string; course: string; rating: number; body: string };
     Update: Partial<Tables["reviews"]["Insert"]>;
+    Relationships: [];
+  };
+  study_groups: {
+    Row: { id: string; course: string; founder: string; title: string };
+    Insert: { id?: string; course: string; founder?: string; title: string };
+    Update: Partial<Tables["study_groups"]["Insert"]>;
     Relationships: [];
   };
   study_items: {
@@ -359,6 +459,17 @@ type Tables = {
     Row: { thread: string; member: string; last_read: number };
     Insert: { thread: string; member: string; last_read?: number };
     Update: Partial<Tables["thread_participants"]["Insert"]>;
+    Relationships: [];
+  };
+  thread_settings: {
+    Row: { owner: string; thread: string; muted: boolean; blocked: boolean };
+    Insert: {
+      owner?: string;
+      thread: string;
+      muted?: boolean;
+      blocked?: boolean;
+    };
+    Update: Partial<Tables["thread_settings"]["Insert"]>;
     Relationships: [];
   };
   threads: {
@@ -412,6 +523,10 @@ export type Database = {
         };
         Returns: string;
       };
+      allow_download: {
+        Args: { lid: string; enabled: boolean };
+        Returns: undefined;
+      };
       answer_quiz: {
         Args: { lid: string; selection: number };
         Returns: boolean;
@@ -425,6 +540,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      collect_reminders: { Args: {}; Returns: undefined };
       contact_teacher: { Args: { cid: string }; Returns: string };
       enroll: { Args: { cid: string }; Returns: undefined };
       grade: {
@@ -457,11 +573,14 @@ export type Database = {
         Returns: string;
       };
       publish_course: { Args: { cid: string }; Returns: undefined };
+      redeem_invite: { Args: { invite: string }; Returns: undefined };
       reserve: { Args: { sid: string }; Returns: string };
       send_message: {
         Args: { tid: string; nonce: string; content: string };
         Returns: number;
       };
+      set_publishing: { Args: { enabled: boolean }; Returns: undefined };
+      standings: { Args: {}; Returns: { handle: string; points: number }[] };
       submit_work: {
         Args: { lid: string; response: string };
         Returns: undefined;

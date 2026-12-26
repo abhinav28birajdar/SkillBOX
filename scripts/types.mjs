@@ -53,9 +53,11 @@ export async function generate(db) {
         ": {Args:{" +
         args.join(";") +
         "};Returns:" +
-        (f.proname === "person"
-          ? "Pick<Row<'profiles'>,'id'|'name'|'username'|'bio'|'skills'|'avatar'>[]"
-          : await get(f.prorettype)) +
+        (f.proname === "standings"
+          ? "{handle:string;points:number}[]"
+          : f.proname === "person"
+            ? "Pick<Row<'profiles'>,'id'|'name'|'username'|'bio'|'skills'|'avatar'>[]"
+            : await get(f.prorettype)) +
         "}",
     );
   }

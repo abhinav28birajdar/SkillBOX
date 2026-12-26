@@ -60,6 +60,30 @@ export function Catalog({
           onPress={() => router.push("/instructor/analytics")}
         />
       )}
+      {mode === "Teaching" && (
+        <>
+          <Action
+            quiet
+            label="Students"
+            onPress={() => router.push("/instructor/students")}
+          />
+          <Action
+            quiet
+            label="Course insights"
+            onPress={() => router.push("/instructor/course-insights")}
+          />
+          <Action
+            quiet
+            label="Course questions"
+            onPress={() => router.push("/instructor/qa")}
+          />
+          <Action
+            quiet
+            label="Revenue"
+            onPress={() => router.push("/instructor/revenue")}
+          />
+        </>
+      )}
       {mode === "My Learning" && (
         <Action
           quiet

@@ -5,20 +5,27 @@ import { Page, Panel, Action, Label, useRows } from "@/components/platform/ui";
 export default function Notifications() {
   const id = useAuth().user!.id;
   const { value, status, refresh } = useRows(
-    () =>
-      read(
+    async () => {
+      await read(db.rpc("collect_reminders", {}));
+      return read(
         db
           .from("notifications")
           .select("*")
           .order("created_at", { ascending: false })
           .limit(60),
-      ),
+      );
+    },
     id,
     "notifications",
     "recipient=eq." + id,
   );
   return (
     <Page title="Notifications">
+      <Action
+        quiet
+        label="Inbox settings and reminders"
+        onPress={() => router.push("/settings/notifications")}
+      />
       {status}
       {value?.length === 0 && <Label>You are up to date.</Label>}
       <Action

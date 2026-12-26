@@ -1,1 +1,4 @@
-export { default } from "@/components/platform/Unavailable";
+import { Studio } from "@/components/platform/Studio";
+export default function Screen() {
+  return <Studio kind="mind-map" />;
+}

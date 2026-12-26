@@ -11,6 +11,7 @@ import {
   Label,
   useRows,
 } from "@/components/platform/ui";
+import { Mute } from "@/components/platform/Mute";
 export default function Chat() {
   const { threadId: tid } = useLocalSearchParams<{ threadId: string }>(),
     { user } = useAuth();
@@ -37,6 +38,7 @@ export default function Chat() {
   );
   return (
     <Page title="Conversation">
+      <Mute thread={tid} />
       {status}
       {value?.length === 0 && <Label>Start the conversation.</Label>}
       {value?.map((m) => (

@@ -117,6 +117,25 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
               {l.position}. {l.title}
             </Label>
             <Label>{l.body}</Label>
+            {l.kind === "video" && (
+              <Action
+                quiet
+                label={
+                  l.downloadable
+                    ? "Disable offline playback"
+                    : "Allow offline playback for 24 hours"
+                }
+                onPress={async () => {
+                  await read(
+                    db.rpc("allow_download", {
+                      lid: l.id,
+                      enabled: !l.downloadable,
+                    }),
+                  );
+                  refresh();
+                }}
+              />
+            )}
           </Panel>
         ))}
       {step === 2 && id && (

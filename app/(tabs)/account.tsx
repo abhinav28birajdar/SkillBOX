@@ -204,6 +204,46 @@ export default function Account() {
         label="About SkillBOX"
         onPress={() => router.push("/settings/about")}
       />
+      <Panel>
+        <Label title>Preferences</Label>
+        <Action
+          quiet
+          label="Privacy"
+          onPress={() => router.push("/settings/privacy")}
+        />
+        <Action
+          quiet
+          label="Inbox and reminders"
+          onPress={() => router.push("/settings/notifications")}
+        />
+        <Action
+          quiet
+          label="Invite a friend"
+          onPress={() => router.push("/referral")}
+        />
+        <Action
+          quiet
+          label="Study groups"
+          onPress={() => router.push("/groups")}
+        />
+        <Action
+          quiet
+          label="Free courses"
+          onPress={() => router.push("/marketplace")}
+        />
+        <Action
+          quiet
+          label="Saved lessons"
+          onPress={() => router.push("/downloads")}
+        />
+        {user?.role === "admin" && (
+          <Action
+            quiet
+            label="Platform settings"
+            onPress={() => router.push("/admin/settings")}
+          />
+        )}
+      </Panel>
       <Action quiet label="Support" onPress={() => router.push("/support")} />
       <Action quiet label="Sign out" onPress={signOut} />
     </Page>

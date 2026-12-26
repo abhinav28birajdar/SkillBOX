@@ -1,1 +1,4 @@
-export { default } from "@/components/platform/Unavailable";
+import { Teaching } from "@/components/platform/Teaching";
+export default function Screen() {
+  return <Teaching mode="Course insights" />;
+}

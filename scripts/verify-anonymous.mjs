@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+const base = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const apikey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+assert.ok(
+  base === "https://stvxrheakkrnytwpdpht.supabase.co" &&
+    apikey?.startsWith("sb_publishable_"),
+);
+const endpoints = [
+  "preferences",
+  "reminders",
+  "thread_settings",
+  "invitations",
+  "referrals",
+  "awards",
+  "study_groups",
+  "group_members",
+  "group_posts",
+  "platform_settings",
+  "profiles",
+  "enrollments",
+  "lessons",
+  "notifications",
+  "messages",
+  "rpc/collect_reminders",
+  "rpc/standings",
+];
+for (const endpoint of endpoints) {
+  const req = endpoint.startsWith("rpc/")
+    ? { method: "POST", body: "{}" }
+    : { method: "HEAD" };
+  const response = await fetch(base + "/rest/v1/" + endpoint, {
+    ...req,
+    headers: { apikey, "Content-Type": "application/json" },
+  });
+  console.log(endpoint, response.status);
+  assert.ok([401, 403].includes(response.status));
+}

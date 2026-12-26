@@ -102,6 +102,39 @@ export default function Progress() {
         label="Study timer"
         onPress={() => router.push("/learning/study-timer")}
       />
+      <Panel>
+        <Label title>Learning tools</Label>
+        <Action
+          quiet
+          label="Achievements"
+          onPress={() => router.push("/achievements")}
+        />
+        <Action
+          quiet
+          label="Lesson help"
+          onPress={() => router.push("/ai-tutor")}
+        />
+        <Action
+          quiet
+          label="Mind maps"
+          onPress={() => router.push("/learning/mind-maps")}
+        />
+        <Action
+          quiet
+          label="Practice test"
+          onPress={() => router.push("/learning/practice-test")}
+        />
+        <Action
+          quiet
+          label="Design studio"
+          onPress={() => router.push("/learning/design-studio")}
+        />
+        <Action
+          quiet
+          label="Simulations"
+          onPress={() => router.push("/learning/simulations")}
+        />
+      </Panel>
     </Page>
   );
 }

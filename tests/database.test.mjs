@@ -96,7 +96,7 @@ create publication supabase_realtime;
   await login(student);
   for (let n = 0; n < 2; n++) await sql("select enroll($1)", cid);
   assert.equal((await sql("select * from enrollments")).length, 1);
-  assert.equal((await sql("select * from storage.objects")).length, 1);
+  assert.equal((await sql("select * from storage.objects")).length, 0);
   await sql("select checkpoint($1,42,0,true)", article);
   await assert.rejects(
     sql("select checkpoint($1,0,0,false)", article),
@@ -181,6 +181,19 @@ create publication supabase_realtime;
     Number((await one("select last_read from thread_participants")).last_read),
     1,
   );
+  await sql("insert into thread_settings(thread,blocked) values($1,true)", tid);
+  await login(student);
+  await assert.rejects(
+    sql("select send_message($1,$2,'Hello')", tid, randomUUID()),
+    /blocked/,
+  );
+  await login(teacher);
+  await sql("update thread_settings set blocked=false,muted=true");
+  const before = await sql("select * from notifications");
+  await login(student);
+  await sql("select send_message($1,$2,'Hello')", tid, randomUUID());
+  await login(teacher);
+  assert.deepEqual(await sql("select * from notifications"), before);
   const { id: sid } = await one(
     "insert into live_sessions(course,title,scheduled_at,capacity) values($1,'Review',now()+interval '1 day',1) returning id",
     cid,
@@ -202,6 +215,87 @@ create publication supabase_realtime;
   assert.equal((await sql("select * from notifications")).length, 1);
   for (const table of ["certificates", "progress", "attempts", "submissions"])
     assert.deepEqual(await sql("select * from " + table), []);
+  await login(admin);
+  await login(student);
+  assert.equal(
+    Number((await one("select sum(xp) total from awards")).total),
+    60,
+  );
+  await assert.rejects(sql("update awards set xp=25"), /permission/);
+  await sql("update profiles set username='learner'");
+  assert.deepEqual(await sql("select * from standings()"), []);
+  await sql("insert into preferences(ranked) values(true)");
+  assert.equal((await one("select * from standings()")).handle, "learner");
+  const { code } = await one(
+    "insert into invitations default values returning code",
+  );
+  await assert.rejects(sql("select redeem_invite($1)", code), /Invalid/);
+  await sql("insert into reminders(title,due_at) values('Study',now())");
+  await sql("select collect_reminders()");
+  await sql("select collect_reminders()");
+  assert.equal(
+    (await sql("select * from notifications where body='Study'")).length,
+    1,
+  );
+  const { id: circle } = await one(
+    "insert into study_groups(course,title) values($1,'Team') returning id",
+    cid,
+  );
+  await sql(
+    "insert into group_posts(circle,body) values($1,'Welcome')",
+    circle,
+  );
+  await login(other);
+  for (const table of [
+    "invitations",
+    "preferences",
+    "awards",
+    "group_posts",
+    "reminders",
+  ])
+    assert.deepEqual(await sql("select * from " + table), []);
+  await assert.rejects(
+    sql("insert into group_posts(circle,body) values($1,'Hi')", circle),
+    /row-level/,
+  );
+  await sql("insert into group_members(circle) values($1)", circle);
+  assert.equal((await sql("select * from group_posts")).length, 1);
+  await sql("select redeem_invite($1)", code);
+  await assert.rejects(sql("select redeem_invite($1)", code), /duplicate/);
+  await assert.rejects(sql("select set_publishing(false)"), /Administrator/);
+  await login(admin);
+  await sql("select set_publishing(false)");
+  await login(teacher);
+  const videoCourse = (
+    await one(
+      "insert into courses(title,description) values('Motion','Study projectile motion') returning id",
+    )
+  ).id;
+  const path = videoCourse + "/motion.mp4";
+  await sql("insert into storage.objects values('lessons',$1)", path);
+  const video = (
+    await one(
+      "select add_lesson($1,'Intro','Flight','Watch','video',null,null,$2) id",
+      videoCourse,
+      path,
+    )
+  ).id;
+  await assert.rejects(sql("select publish_course($1)", videoCourse), /paused/);
+  await login(admin);
+  await sql("select set_publishing(true)");
+  await login(teacher);
+  await sql("select publish_course($1)", videoCourse);
+  await sql("select allow_download($1,true)", video);
+  await login(student);
+  assert.deepEqual(await sql("select * from storage.objects"), []);
+  await sql("select enroll($1)", videoCourse);
+  assert.deepEqual(await sql("select name from storage.objects"), [
+    { name: path },
+  ]);
+  await assert.rejects(
+    sql("select allow_download($1,false)", video),
+    /Instructor/,
+  );
   await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);
   await login(student);

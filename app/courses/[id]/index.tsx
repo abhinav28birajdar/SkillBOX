@@ -86,10 +86,9 @@ export default function Detail() {
             ) : (
               <Action
                 label="Enroll for free"
-                onPress={async () => {
-                  await read(db.rpc("enroll", { cid: id }));
-                  refresh();
-                }}
+                onPress={() =>
+                  router.push({ pathname: "/payment", params: { course: id } })
+                }
               />
             )}
             <Action
@@ -121,6 +120,15 @@ export default function Detail() {
               />
             )}
           </Panel>
+          {(v.own || v.enrolled) && (
+            <Action
+              quiet
+              label="Study groups"
+              onPress={() =>
+                router.push({ pathname: "/groups", params: { course: id } })
+              }
+            />
+          )}
           {v.lessons.map((l) => (
             <Panel key={l.id}>
               <Label muted>
