@@ -1,0 +1,29 @@
+name: Verify SkillBOX
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check app components/platform lib/client.ts context/AuthContext.tsx tests scripts/types.mjs types/skillbox.ts
+      - run: npm run type-check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run types:db && git diff --exit-code types/skillbox.ts
+      - run: npx expo install --check
+      - name: Check repository for tracked private credentials
+        run: |
+          test -z "$(git ls-files .env '*.jks' '*.p8' '*.p12' '*.keystore')"
+          if git grep -IlE 'sb_secret_[a-zA-Z0-9_-]{15,}|BEGIN (RSA |EC )?PRIVATE KEY|eyJ[a-zA-Z0-9_-]{15,}\.[a-zA-Z0-9_-]{50,}\.'; then exit 1; fi
+      - run: npx expo export --platform all
+      - run: npm audit --omit=dev --audit-level=high

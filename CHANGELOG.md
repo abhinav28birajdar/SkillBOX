@@ -1,3 +1,7 @@
+# Unreleased SkillBOX integration
+
+Added a clean Supabase schema, shared authentication, course and assessment workflows, instructor review, private messages, reservations, local policy tests and EAS profiles. See docs/AUDIT.md for limitations.
+
 # SkillBox Production Transformation - Change Log
 
 ## 📋 Executive Summary
