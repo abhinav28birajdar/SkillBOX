@@ -1,0 +1,174 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+test("SkillBOX database boundary", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+create role anon; create role authenticated; create schema auth;
+create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
+create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
+grant usage on schema auth to authenticated;
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant insert,select,delete on storage.objects to authenticated;
+create publication supabase_realtime;
+`);
+  const dir = "supabase/migrations/";
+  for (const f of readdirSync(dir).sort())
+    await db.exec(readFileSync(dir + f, "utf8"));
+  if (process.env.GENERATE_TYPES)
+    await (await import("../scripts/types.mjs")).generate(db);
+  const [admin, teacher, student, other] = Array.from({ length: 4 }, () =>
+    randomUUID(),
+  );
+  const sql = async (q, ...p) => (await db.query(q, p)).rows;
+  const one = async (...args) => (await sql(...args))[0];
+  const login = (id) =>
+    db.exec(
+      "reset role;set role authenticated;set request.jwt.claim.sub='" +
+        id +
+        "'",
+    );
+  for (const id of [admin, teacher, student, other])
+    await sql('insert into auth.users values($1,\'{"role":"admin"}\')', id);
+  await sql("update profiles set role='admin' where id=$1", admin);
+  await login(teacher);
+  assert.deepEqual(await sql("select role from profiles"), [
+    { role: "student" },
+  ]);
+  await assert.rejects(
+    sql("update profiles set role='admin'"),
+    /permission denied/,
+  );
+  await sql(
+    "insert into applications(statement) values('Teaching mathematics')",
+  );
+  await assert.rejects(
+    sql("insert into courses(title) values('Algebra')"),
+    /row-level/,
+  );
+  await assert.rejects(
+    sql("select moderate($1,'approved','myself')", teacher),
+    /Administrator/,
+  );
+  await login(admin);
+  await sql("select moderate($1,'approved','Verified credentials')", teacher);
+  await login(teacher);
+  const { id: cid } = await one(
+    "insert into courses(title) values('Algebra') returning id",
+  );
+  await login(student);
+  assert.equal((await sql("select * from courses")).length, 0);
+  await assert.rejects(sql("select enroll($1)", cid), /unavailable/);
+  await login(teacher);
+  await assert.rejects(sql("select publish_course($1)", cid), /curriculum/);
+  await sql(
+    "update courses set description='Learn linear algebra' where id=$1",
+    cid,
+  );
+  const add = async (kind) =>
+    (
+      await one(
+        "select add_lesson($1,'Basics',$2,'Read this',$2,array['a','b'],2) as id",
+        cid,
+        kind,
+      )
+    ).id;
+  const article = await add("article"),
+    quiz = await add("quiz"),
+    task = await add("assignment");
+  await sql(
+    "insert into storage.objects values('lessons',$1)",
+    cid + "/private.mp4",
+  );
+  await sql("select publish_course($1)", cid);
+  await login(other);
+  assert.equal((await sql("select * from lessons")).length, 0);
+  assert.equal((await sql("select * from storage.objects")).length, 0);
+  await assert.rejects(sql("select publish_course($1)", cid), /curriculum/);
+  await login(student);
+  for (let n = 0; n < 2; n++) await sql("select enroll($1)", cid);
+  assert.equal((await sql("select * from enrollments")).length, 1);
+  assert.equal((await sql("select * from storage.objects")).length, 1);
+  await sql("select checkpoint($1,42,0,true)", article);
+  await assert.rejects(
+    sql("select checkpoint($1,0,0,false)", article),
+    /Refresh/,
+  );
+  assert.equal((await one("select seconds from progress")).seconds, 42);
+  await assert.rejects(
+    sql("select checkpoint($1,0,0,true)", quiz),
+    /unavailable/,
+  );
+  await assert.rejects(
+    sql("select * from skillbox_private.answers"),
+    /permission denied/,
+  );
+  for (const n of [1, 2])
+    assert.equal(
+      (await one("select answer_quiz($1,$2) as ok", quiz, n)).ok,
+      n === 2,
+    );
+  await sql("select submit_work($1,'My solution')", task);
+  await assert.rejects(
+    sql("select grade($1,$2,99,'good')", task, student),
+    /Instructor/,
+  );
+  assert.equal((await sql("select * from certificates")).length, 0);
+  await login(teacher);
+  await sql("select grade($1,$2,86,'good')", task, student);
+  await login(student);
+  assert.equal((await sql("select * from certificates")).length, 1);
+  assert.equal((await sql("select * from notifications")).length, 2);
+  await login(other);
+  await login(student);
+  const { tid } = await one("select contact_teacher($1) tid", cid);
+  const nonce = randomUUID();
+  for (let n = 0; n < 2; n++)
+    await sql("select send_message($1,$2,'Hello')", tid, nonce);
+  await login(teacher);
+  assert.equal((await sql("select * from messages")).length, 1);
+  await sql("select mark_read($1,1)", tid);
+  assert.equal(
+    Number((await one("select last_read from thread_participants")).last_read),
+    1,
+  );
+  const { id: sid } = await one(
+    "insert into live_sessions(course,title,scheduled_at,capacity) values($1,'Review',now()+interval '1 day',1) returning id",
+    cid,
+  );
+  await login(student);
+  assert.deepEqual(
+    await one("select reserve($1)", sid),
+    await one("select reserve($1)", sid),
+  );
+  await login(other);
+  await sql("select enroll($1)", cid);
+  await assert.rejects(sql("select reserve($1)", sid), /full/);
+  await assert.rejects(
+    sql("select send_message($1,$2,'No')", tid, randomUUID()),
+    /unavailable/,
+  );
+  assert.deepEqual(await sql("select * from messages"), []);
+
+  for (const table of [
+    "certificates",
+    "notifications",
+    "progress",
+    "attempts",
+    "submissions",
+  ])
+    assert.deepEqual(await sql("select * from " + table), []);
+  await login(admin);
+  await sql("select moderate($1,'suspend','testing')", student);
+  await login(student);
+  assert.deepEqual(await sql("select * from courses"), []);
+  await assert.rejects(sql("select enroll($1)", cid), /unavailable/);
+});

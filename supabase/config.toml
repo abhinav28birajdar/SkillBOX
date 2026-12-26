@@ -1,0 +1,14 @@
+project_id = "skillbox"
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+max_rows = 100
+[db]
+major_version = 17
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["skillbox://auth/callback", "http://localhost:8081/auth/callback"]
+[auth.email]
+enable_confirmations = true
+[storage]
+file_size_limit = "50MiB"
