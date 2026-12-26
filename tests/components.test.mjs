@@ -41,3 +41,44 @@ for (const [prop, color] of [
     assert.equal(colors.pop(), color);
   });
 }
+function loadPure(name) {
+  const src = readFileSync("components/platform/" + name + ".ts", "utf8");
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  const api = {};
+  new Function("exports", outputText)(api);
+  return api;
+}
+test("restore only local signed-in destinations with valid identifiers", () => {
+  const { destination } = loadPure("destination");
+  const id = "01234567-1234-1234-1234-123456789abc";
+  assert.deepEqual(
+    destination("/groups", {
+      circle: id,
+      redirect: "https://example.com",
+      course: ["bad"],
+    }),
+    { pathname: "/groups", params: { circle: id } },
+  );
+  assert.equal(destination("/courses/" + id, {}).params.id, id);
+  for (const path of [
+    "//example.com",
+    "/auth/callback",
+    "/courses/bad",
+    "/admin",
+    "/lessons/" + id + "/video/extra",
+    "/payment",
+  ])
+    assert.equal(destination(path, {}), null);
+});
+test("printable certificate treats every supplied field as text", () => {
+  const { certificateHTML } = loadPure("credential");
+  const html = certificateHTML("<img src=x>", "A & B", '"date"', "<script>");
+  assert.doesNotMatch(html, /<img|<script>/);
+  assert.match(html, /A &amp; B/);
+  assert.match(html, /&lt;img src=x&gt;/);
+});

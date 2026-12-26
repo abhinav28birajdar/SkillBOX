@@ -1,0 +1,61 @@
+name: Approved SkillBOX distribution build
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full tested master SHA
+        required: true
+        type: string
+      version:
+        description: Approved semantic version without v
+        required: true
+        type: string
+      profile:
+        description: Signed artifact to build
+        type: choice
+        required: true
+        options: [release-apk, production, ios-distribution]
+permissions:
+  contents: read
+  checks: read
+concurrency:
+  group: skillbox-distribution
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master' && inputs.commit == github.sha
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      APPROVED_SHA: ${{ inputs.commit }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      EXPO_OWNER: ${{ vars.EXPO_OWNER }}
+      EXPO_PUBLIC_EAS_PROJECT_ID: ${{ vars.EXPO_PUBLIC_EAS_PROJECT_ID }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require the verified commit and configured owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/check-project.cjs --release
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" | jq -e 'any(.check_runs[]; .app.slug=="github-actions" and .name=="verify" and .conclusion=="success")'
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - name: Submit signed build and wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          test -n "$EXPO_TOKEN"
+          platform=android
+          if [ "$PROFILE" = ios-distribution ]; then platform=ios; fi
+          npx --yes eas-cli@28.5.0 build --non-interactive --wait --platform "$platform" --profile "$PROFILE"

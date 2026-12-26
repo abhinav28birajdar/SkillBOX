@@ -1,9 +1,15 @@
+import { useState } from "react";
+import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
 import { Action, Label, Page, Panel, useRows } from "@/components/platform/ui";
 
 export default function Privacy() {
   const user = useAuth().user!;
+  const [confirm, ask] = useState(false),
+    [message, show] = useState("");
+  const deletion =
+    "Account deletion request. Verify my identity and contact me before removing any data.";
   const { value, status, refresh } = useRows(
     async () => ({
       profile: await read(
@@ -12,6 +18,16 @@ export default function Privacy() {
           .select("visible,username")
           .eq("id", user.id)
           .single(),
+      ),
+      request: await read(
+        db
+          .from("tickets")
+          .select("id")
+          .eq("author", user.id)
+          .eq("body", deletion)
+          .eq("status", "open")
+          .limit(1)
+          .maybeSingle(),
       ),
       prefs: await read(db.from("preferences").select("ranked").maybeSingle()),
     }),
@@ -69,6 +85,66 @@ export default function Privacy() {
                 refresh();
               }}
             />
+          </Panel>
+          <Panel>
+            <Label title>Account security</Label>
+            <Label>
+              Signing out elsewhere revokes refresh tokens on other devices.
+              Existing access tokens remain valid until they expire.
+            </Label>
+            <Action
+              label="Sign out other devices"
+              onPress={async () => {
+                const { error } = await db.auth.signOut({ scope: "others" });
+                if (error) throw error;
+                show("Other sessions can no longer refresh.");
+              }}
+            />
+            {!!message && <Label>{message}</Label>}
+          </Panel>
+          <Panel>
+            <Label title>Account deletion</Label>
+            <Label>
+              Requests go to support for identity and retention review. Your
+              account stays active during review.
+            </Label>
+            {value.request ? (
+              <>
+                <Label>Open request · {value.request.id}</Label>
+                <Action
+                  label="Track request"
+                  onPress={() => router.push("/support")}
+                />
+              </>
+            ) : (
+              <>
+                <Action
+                  label={
+                    confirm
+                      ? "Confirm support request"
+                      : "Request account deletion"
+                  }
+                  onPress={async () => {
+                    if (!confirm) {
+                      ask(true);
+                      return;
+                    }
+                    await read(
+                      db
+                        .from("tickets")
+                        .insert({ category: "support", body: deletion })
+                        .select()
+                        .single(),
+                    );
+                    ask(false);
+                    refresh();
+                  }}
+                />
+                {confirm && (
+                  <Action quiet label="Cancel" onPress={() => ask(false)} />
+                )}
+              </>
+            )}
           </Panel>
         </>
       )}

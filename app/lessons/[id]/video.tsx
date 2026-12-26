@@ -1,6 +1,6 @@
 import { AppState, Linking } from "react-native";
 import { useEffect, useRef, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
@@ -20,7 +20,9 @@ function Player({
   revision,
   teacher,
   time,
+  complete,
 }: {
+  complete: { current: (() => Promise<void>) | null };
   url: string;
   lid: string;
   start: number;
@@ -34,12 +36,39 @@ function Player({
   });
   const [error, setError] = useState("");
   const rev = useRef(revision);
+  const [speed, rate] = useState(1),
+    [tracks, captions] = useState(player.availableSubtitleTracks || []);
+  useEffect(() => {
+    const sub = player.addListener("availableSubtitleTracksChange", () =>
+      captions(player.availableSubtitleTracks),
+    );
+    return () => sub.remove();
+  }, [player]);
   useEffect(() => {
     let queue = Promise.resolve(),
       last = start;
+    time.current = start;
+    let finished = false;
+    complete.current = async () => {
+      finished = true;
+      await queue;
+      try {
+        await read(
+          db.rpc("checkpoint", {
+            lid,
+            elapsed: time.current,
+            expected: rev.current,
+            done: true,
+          }),
+        );
+      } catch (e) {
+        finished = false;
+        throw e;
+      }
+    };
     const save = () => {
       const pos = time.current;
-      if (teacher || pos === last) return;
+      if (teacher || finished || pos === last) return;
       last = pos;
       queue = queue
         .then(async () => {
@@ -49,9 +78,10 @@ function Player({
           rev.current++;
           setError("");
         })
-        .catch(() =>
-          setError("Progress could not sync. Reopen the lesson to reload."),
-        );
+        .catch(() => {
+          last = -1;
+          setError("Progress could not sync. Reopen the lesson to reload.");
+        });
     };
     const clock = player.addListener("timeUpdate", (e) => {
       time.current = Math.floor(e.currentTime);
@@ -64,13 +94,14 @@ function Player({
     });
     const tick = setInterval(save, 30000);
     return () => {
+      complete.current = null;
       clearInterval(tick);
       clock.remove();
       pause.remove();
       app.remove();
       save();
     };
-  }, [player, lid, teacher, time, start]);
+  }, [player, lid, teacher, time, start, complete]);
   return (
     <>
       <VideoView
@@ -78,6 +109,34 @@ function Player({
         nativeControls
         style={{ width: "100%", aspectRatio: 16 }}
       />
+      <Action
+        quiet
+        label={"Speed · " + speed + "×"}
+        onPress={() => {
+          const next = speed >= 2 ? 0.5 : speed + 0.25;
+          player.playbackRate = next;
+          rate(next);
+        }}
+      />
+      {tracks.map((t, i) => (
+        <Action
+          quiet
+          key={i}
+          label={"Captions · " + (t.label || t.language)}
+          onPress={() => {
+            player.subtitleTrack = t;
+          }}
+        />
+      ))}
+      {!!tracks.length && (
+        <Action
+          quiet
+          label="Turn off captions"
+          onPress={() => {
+            player.subtitleTrack = null;
+          }}
+        />
+      )}
       <Label>{error}</Label>
     </>
   );
@@ -132,7 +191,8 @@ export default function Lesson() {
     { user } = useAuth();
   const [note, set] = useState(""),
     [response, write] = useState(""),
-    time = useRef(0);
+    time = useRef(0),
+    complete = useRef<(() => Promise<void>) | null>(null);
   const {
     value: v,
     status,
@@ -160,6 +220,16 @@ export default function Lesson() {
       ),
     ]);
     return {
+      next: await read(
+        db
+          .from("lessons")
+          .select("id,title")
+          .eq("course", lesson.course)
+          .gt("position", lesson.position)
+          .order("position")
+          .limit(1)
+          .maybeSingle(),
+      ),
       marked: await read(
         db.from("bookmarks").select("seconds").eq("lesson", lid).maybeSingle(),
       ),
@@ -188,7 +258,8 @@ export default function Lesson() {
             <Label>{v.lesson.body}</Label>
             {v.url && v.lesson.kind === "video" && (
               <Player
-                key={lid}
+                key={lid + ":" + v.progress?.revision + ":" + at}
+                complete={complete}
                 lid={lid}
                 url={v.url}
                 start={
@@ -269,28 +340,62 @@ export default function Lesson() {
                 <Action
                   label="Mark complete"
                   onPress={async () => {
-                    const latest = await read(
-                      db
-                        .from("progress")
-                        .select("revision")
-                        .eq("lesson", lid)
-                        .eq("student", user!.id)
-                        .maybeSingle(),
-                    );
-                    await read(
-                      db.rpc("checkpoint", {
-                        lid,
-                        elapsed: time.current,
-                        expected: latest?.revision || 0,
-                        done: true,
-                      }),
-                    );
+                    if (v.lesson.kind === "video") {
+                      if (!complete.current)
+                        throw Error("Wait for playback to load.");
+                      await complete.current();
+                    } else
+                      await read(
+                        db.rpc("checkpoint", {
+                          lid,
+                          elapsed: time.current,
+                          expected: v.progress?.revision || 0,
+                          done: true,
+                        }),
+                      );
                     refresh();
                   }}
                 />
               )
             )}
             {v.progress?.completed && <Label>✓ Completed</Label>}
+            {v.next && (
+              <Action
+                label={"Next · " + v.next.title}
+                onPress={() =>
+                  router.push({
+                    pathname: "/lessons/[id]/video",
+                    params: { id: v.next!.id },
+                  })
+                }
+              />
+            )}
+            {v.lesson.downloadable && !v.teacher && (
+              <Action
+                quiet
+                label="Offline playback"
+                onPress={() => router.push("/downloads")}
+              />
+            )}
+            {v.teacher && v.lesson.kind === "video" && (
+              <Action
+                quiet
+                label={
+                  v.lesson.downloadable
+                    ? "Revoke offline permission"
+                    : "Allow offline playback"
+                }
+                onPress={async () => {
+                  await read(
+                    db.rpc("allow_download", {
+                      lid,
+                      enabled: !v.lesson.downloadable,
+                    }),
+                  );
+                  refresh();
+                }}
+              />
+            )}
           </Panel>
           <Panel>
             <Action
@@ -318,9 +423,33 @@ export default function Lesson() {
             />
             <Label title>Private notes</Label>
             {v.notes.map((n) => (
-              <Label key={n.id}>
-                {n.seconds}s · {n.body}
-              </Label>
+              <Panel key={n.id}>
+                <Label>
+                  {n.seconds}s · {n.body}
+                </Label>
+                {v.lesson.kind === "video" && (
+                  <Action
+                    quiet
+                    label="Jump to note"
+                    onPress={() => router.setParams({ at: String(n.seconds) })}
+                  />
+                )}
+                <Action
+                  quiet
+                  label="Delete note"
+                  onPress={async () => {
+                    await read(
+                      db
+                        .from("notes")
+                        .delete()
+                        .eq("id", n.id)
+                        .select()
+                        .single(),
+                    );
+                    refresh();
+                  }}
+                />
+              </Panel>
             ))}
             <Field label="Note" value={note} onChangeText={set} multiline />
             <Action

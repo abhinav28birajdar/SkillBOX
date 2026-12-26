@@ -21,7 +21,8 @@ export function Access({
   mode: keyof typeof titles;
   recovery?: { token: string; until: number };
 }) {
-  const { address } = useLocalSearchParams<{ address?: string }>();
+  const { address: raw } = useLocalSearchParams<{ address?: string }>();
+  const address = typeof raw === "string" ? raw : "";
   const [email, setEmail] = useState(address || ""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -34,7 +35,17 @@ export function Access({
   }, [cool]);
   async function submit() {
     const addr = email.trim();
+    if (!verified && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr))
+      throw Error("Enter a valid email address.");
+    if (mode === "login" && !password) throw Error("Enter your password.");
+    if (
+      !verified &&
+      (mode === "reset" || mode === "verify") &&
+      !/^\d{6,10}$/.test(code.trim())
+    )
+      throw Error("Enter the numeric code from your email.");
     if (mode === "reset") {
+      let activeRecovery = verified;
       if (password.length < 8) throw Error("Use at least eight characters.");
       if (!verified) {
         const { data, error } = await db.auth.verifyOtp({
@@ -44,16 +55,17 @@ export function Access({
         });
         if (error || !data.session)
           throw error || Error("Recovery code expired");
-        setVerified({
+        activeRecovery = {
           token: data.session.access_token,
           until: Date.now() + 600000,
-        });
+        };
+        setVerified(activeRecovery);
       }
       if (
-        verified &&
-        (Date.now() > verified.until ||
-          (await db.auth.getSession()).data.session?.access_token !==
-            verified.token)
+        !activeRecovery ||
+        Date.now() > activeRecovery.until ||
+        (await db.auth.getSession()).data.session?.access_token !==
+          activeRecovery.token
       )
         throw Error("Request a fresh recovery link.");
       const { error } = await db.auth.updateUser({ password });

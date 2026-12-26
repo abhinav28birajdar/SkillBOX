@@ -54,6 +54,18 @@ export default function Detail() {
               {v.teacher?.name || "Instructor"} · {v.course.language} ·{" "}
               {v.course.difficulty} · Free
             </Label>
+            {v.teacher && (
+              <Action
+                quiet
+                label="Instructor profile"
+                onPress={() =>
+                  router.push({
+                    pathname: "/profile/[id]",
+                    params: { id: v.course.teacher },
+                  })
+                }
+              />
+            )}
             <Label>{v.course.description}</Label>
             <Label>{v.course.outcomes}</Label>
             {v.teacher && (

@@ -2,7 +2,7 @@
 
 ## Database
 
-The new Free project was empty before the initial transaction. The four SQL files under supabase/migrations were applied through the SQL editor. The CLI history has not been reconciled. Do not replay them on this database. Verify the live definitions against the files, back up schema and data and reconcile migration history before the next CLI push. Never reset a hosted project. For a local Docker environment run `npx supabase start`, then `npx supabase db reset --local`. The automated PGlite suite supplies synthetic identities and Storage tables in memory only.
+The new Free project was empty before the initial transaction. The five SQL files under supabase/migrations were applied through the SQL editor. The CLI history has not been reconciled. Do not replay them on this database. Verify the live definitions against the files, back up schema and data and reconcile migration history before the next CLI push. Never reset a hosted project. For a local Docker environment run `npx supabase start`, then `npx supabase db reset --local`. The automated PGlite suite supplies synthetic identities and Storage tables in memory only.
 
 For an older deployment, first export identities, grants, course owners, enrollments and Storage metadata. Restore a backup in isolation. Reconcile identity conflicts and compare counts before any switch. An upgrade script is outstanding. The foundation intentionally refuses legacy tables. On regression stop writes, roll back the application to its previous compatible backend and restore the verified backup into an isolated project before switching. Do not delete the original.
 
@@ -32,3 +32,7 @@ No Edge Functions or push worker are deployed. Do not enable live calls, commerc
 ## Distribution gates
 
 Host the single-page web export with a fallback to index.html. After all gates pass use `eas build -p android --profile release-apk`, `eas build -p android --profile production` and `eas build -p ios --profile ios-distribution`. Confirm the tested commit, version and release environment. Validate APK with apksigner, AAB with bundletool and jarsigner, iOS signing and installation on eligible devices. Check offline launch without Metro, backend access, permission denial, multi-account privacy and notification delivery. Compute SHA-256 checksums and compare against downloads before announcing a release. Never attach restricted iOS builds to public releases.
+
+## Protected manual builds
+
+Before dispatch, restrict the GitHub production environment to master and require a trusted reviewer. Set EXPO_OWNER, EXPO_PUBLIC_EAS_PROJECT_ID, EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY as environment variables and EXPO_TOKEN as a secret. Configure the matching owner and public values on EAS. After review and merge, run Approved SkillBOX distribution build once per desired profile with the complete master SHA and approved version. It checks the verification job, builds with remote credentials and waits for EAS. This workflow has only been parsed locally. It cannot publish releases. Keep publishing manual until signing, installation, real-account testing and checksum verification are complete.

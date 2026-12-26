@@ -1,3 +1,9 @@
+import {
+  scheduled,
+  cancelLocal,
+  scheduleLocal,
+} from "@/components/platform/alerts";
+import { Platform } from "react-native";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
@@ -12,9 +18,11 @@ import {
 export default function Reminders() {
   const [title, set] = useState(""),
     [minutes, delay] = useState("30");
+  const owner = useAuth().user!.id;
+  const local = useRows(() => scheduled(owner), owner);
   const { value, status, refresh } = useRows(
     () => read(db.from("reminders").select("*").order("due_at")),
-    useAuth().user!.id,
+    owner,
   );
   return (
     <Page title="Study reminders">
@@ -56,6 +64,7 @@ export default function Reminders() {
         />
       </Panel>
       {status}
+      {local.status}
       {value?.length === 0 && <Label>No reminders yet.</Label>}
       {value?.map((r) => (
         <Panel key={r.id}>
@@ -64,10 +73,29 @@ export default function Reminders() {
             {new Date(r.due_at).toLocaleString()} ·{" "}
             {r.delivered ? "Delivered" : "Scheduled"}
           </Label>
+          {Platform.OS !== "web" &&
+            local.value &&
+            Date.parse(r.due_at) > Date.now() &&
+            !r.delivered && (
+              <Action
+                label={
+                  local.value.includes(r.id)
+                    ? "Cancel device alert"
+                    : "Also alert on this device"
+                }
+                onPress={async () => {
+                  if (local.value?.includes(r.id))
+                    await cancelLocal(owner, r.id);
+                  else await scheduleLocal(owner, r.id, r.due_at);
+                  local.refresh();
+                }}
+              />
+            )}
           <Action
             quiet
             label="Remove"
             onPress={async () => {
+              if (local.value?.includes(r.id)) await cancelLocal(owner, r.id);
               await read(
                 db.from("reminders").delete().eq("id", r.id).select().single(),
               );

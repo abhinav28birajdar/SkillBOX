@@ -45,28 +45,24 @@ export default function StudyTimerScreen() {
   const [timeLeft, setTimeLeft] = useState<number>(TIMER_MODES[0].duration);
   const [isRunning, setIsRunning] = useState(false);
   const [sessions, setSessions] = useState(0);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const deadline = useRef(0);
 
   const currentMode = TIMER_MODES.find((m) => m.id === mode) || TIMER_MODES[0];
 
   useEffect(() => {
-    if (isRunning) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            setIsRunning(false);
-            if (mode === "focus") setSessions((s) => s + 1);
-            return currentMode.duration;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    if (!isRunning) return;
+    const tick = setInterval(() => {
+      const left = Math.ceil((deadline.current - Date.now()) / 1000);
+      if (left > 0) {
+        setTimeLeft(left);
+        return;
+      }
+      clearInterval(tick);
+      setIsRunning(false);
+      setTimeLeft(currentMode.duration);
+      if (mode === "focus") setSessions((s) => s + 1);
+    }, 250);
+    return () => clearInterval(tick);
   }, [isRunning, mode, currentMode.duration]);
 
   const formatTime = (seconds: number) => {
@@ -75,7 +71,10 @@ export default function StudyTimerScreen() {
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const handleStart = () => setIsRunning(true);
+  const handleStart = () => {
+    deadline.current = Date.now() + timeLeft * 1000;
+    setIsRunning(true);
+  };
   const handlePause = () => setIsRunning(false);
   const handleReset = () => {
     setIsRunning(false);
@@ -102,7 +101,10 @@ export default function StudyTimerScreen() {
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Study Timer</Text>
-        <TouchableOpacity>
+        <TouchableOpacity
+          accessibilityLabel="Study reminders"
+          onPress={() => router.push("/notifications/reminders")}
+        >
           <Ionicons name="settings-outline" size={22} color="#fff" />
         </TouchableOpacity>
       </LinearGradient>
@@ -153,6 +155,7 @@ export default function StudyTimerScreen() {
           {!isRunning ? (
             <TouchableOpacity
               style={styles.controlButton}
+              accessibilityLabel="Start timer"
               onPress={handleStart}
             >
               <LinearGradient
@@ -165,6 +168,7 @@ export default function StudyTimerScreen() {
           ) : (
             <TouchableOpacity
               style={styles.controlButton}
+              accessibilityLabel="Pause timer"
               onPress={handlePause}
             >
               <LinearGradient
@@ -177,6 +181,7 @@ export default function StudyTimerScreen() {
           )}
           <TouchableOpacity
             style={styles.secondaryButton}
+            accessibilityLabel="Reset timer"
             onPress={handleReset}
           >
             <Ionicons name="refresh" size={24} color="#6B7280" />

@@ -24,7 +24,7 @@ export default function Account() {
       interests,
       goals,
       level,
-      visible,
+
       avatar,
     } = user!;
     return {
@@ -35,7 +35,7 @@ export default function Account() {
       interests,
       goals,
       level,
-      visible,
+
       avatar,
     };
   });
@@ -122,15 +122,7 @@ export default function Account() {
             onChangeText={(v) => set({ ...form, [k]: v })}
           />
         ))}
-        <Action
-          quiet
-          label={
-            form.visible
-              ? "Public profile · make private"
-              : "Private profile · make public"
-          }
-          onPress={() => set({ ...form, visible: !form.visible })}
-        />
+
         <Action
           label="Save profile"
           onPress={async () => {

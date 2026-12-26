@@ -28,6 +28,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.skillbox.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CONTACTS",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
@@ -50,9 +56,16 @@
           }
         }
       ],
-      "expo-camera",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a picture for your SkillBOX profile.",
+          "cameraPermission": "Take a picture for your SkillBOX profile.",
+          "microphonePermission": false
+        }
+      ],
       "expo-notifications",
-      "expo-local-authentication",
+
       "expo-secure-store",
       "expo-video",
       "expo-web-browser"

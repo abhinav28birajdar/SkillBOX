@@ -8,6 +8,7 @@ import {
 } from "react";
 import { AppState, Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import { clearLocal } from "@/components/platform/alerts";
 import { purge } from "@/components/platform/cache";
 import { db, configured, read } from "@/lib/client";
 import type { Row } from "@/types/skillbox";
@@ -41,7 +42,7 @@ function useAccount() {
   const id = session?.user.id;
   useEffect(() => {
     return () => {
-      if (id) void purge(id).catch(() => undefined);
+      if (id) void Promise.allSettled([purge(id), clearLocal(id)]);
     };
   }, [id]);
   useEffect(() => {
@@ -80,7 +81,7 @@ function useAccount() {
     refresh,
     isCreator: user?.role === "teacher",
     signOut: async () => {
-      if (id) await purge(id);
+      if (id) await Promise.allSettled([purge(id), clearLocal(id)]);
       const { error } = await db.auth.signOut({ scope: "local" });
       if (error) throw error;
     },

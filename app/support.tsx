@@ -27,10 +27,32 @@ export default function Support() {
     <Page title="Support">
       {status}
       <Panel>
-        <Field label="Message" value={body} onChangeText={set} multiline />
+        <Label title>Common questions</Label>
+        <Label>
+          Missing an email? Check spam, confirm the address and open the newest
+          link on the device that requested it.
+        </Label>
+        <Label>
+          Missing a certificate? Complete every lesson and check that your
+          assignments have passing grades.
+        </Label>
+        <Label>
+          To report a message, include the course and approximate time. Never
+          send passwords or verification codes.
+        </Label>
+      </Panel>
+      <Panel>
+        <Field
+          maxLength={2000}
+          label="Message"
+          value={body}
+          onChangeText={set}
+          multiline
+        />
         {["support", "feedback", "report"].map((category) => (
           <Action
             key={category}
+            disabled={body.trim().length < 3}
             label={"Submit " + category}
             onPress={async () => {
               await read(

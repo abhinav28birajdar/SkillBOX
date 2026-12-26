@@ -33,13 +33,13 @@ Static evidence at 20c3e3c. Role inferred from path, no authorization implied. E
 (tabs)/profile.tsx|learner|app/(creator)/index.tsx, app/(student)/index.tsx|useAuth L1, useAuth L18, onPress L45, onPress L105|@/context/AuthContext|review|merged into /account|open, deny, reload
 +not-found.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
 _layout.tsx|learner|scripts/reset-project.js|useAuth L11, useAuth L17|@/context/AuthContext|review|kept or integrated, UI untested|open, deny, reload
-achievements/index.tsx|learner|direct|const ACHIEVEMENTS = [ L13, onPress L36|no direct query|review|disabled, missing integration|open, deny, reload
+achievements/index.tsx|learner|direct|const ACHIEVEMENTS = [ L13, onPress L36|no direct query|review|replaced, XP history, streak and links, UI unverified|open, deny, reload
 admin/dashboard.tsx|admin|direct|const PLATFORM_STATS = [ L14, const ADMIN_TOOLS = [ L21, const RECENT_ACTIVITIES = [ L30, const PENDING_REVIEWS = [ L60|no direct query|high|kept or integrated, UI untested|open, deny, reload
 admin/moderation.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|const MODERATION_TABS = [ L14, const CONTENT_ITEMS = [ L16, onPress L110, onPress L157|no direct query|high|integrated, UI untested|open, deny, reload
-admin/settings.tsx|admin|app/admin/dashboard.tsx|const SYSTEM_SETTINGS = [ L14, const PLATFORM_STATS = [ L23, const ADMIN_ACTIONS = [ L30, onPress L53|no direct query|high|disabled, missing integration|open, deny, reload
+admin/settings.tsx|admin|app/admin/dashboard.tsx|const SYSTEM_SETTINGS = [ L14, const PLATFORM_STATS = [ L23, const ADMIN_ACTIONS = [ L30, onPress L53|no direct query|high|replaced, audited publishing switch, UI unverified|open, deny, reload
 admin/system-logs.tsx|admin|direct|const LOG_LEVELS = [ L14, const LOGS = [ L16, onPress L132, onPress L193|no direct query|high|integrated, UI untested|open, deny, reload
 admin/users/index.tsx|admin|app/admin/dashboard.tsx, app/admin/settings.tsx|const USER_TABS = [ L14, const USERS = [ L16, onPress L51, onPress L81|no direct query|high|integrated, UI untested|open, deny, reload
-ai-tutor/index.tsx|learner|direct|const QUICK_ACTIONS = [ L44, setTimeout L68, onPress L86, onPress L187|no direct query|review|disabled, missing integration|open, deny, reload
+ai-tutor/index.tsx|learner|direct|const QUICK_ACTIONS = [ L44, setTimeout L68, onPress L86, onPress L187|no direct query|review|replaced, enrolled lesson search only, AI blocked, UI unverified|open, deny, reload
 bookmarks/index.tsx|learner|direct|const BOOKMARK_TABS = [ L14, const BOOKMARKS = [ L16, onPress L80, onPress L96|no direct query|review|integrated, UI untested|open, deny, reload
 certificates/index.tsx|learner|direct|const CERTIFICATES = [ L13, onPress L52|no direct query|review|kept or integrated, UI untested|open, deny, reload
 classes/[id].tsx|learner|direct|useAuth L3, useAuth L48, .from( L63, onPress L89|@/context/AuthContext, @/lib/supabase, classes|review|redirect /classes|open, deny, reload
@@ -62,34 +62,34 @@ creator/upload-documentation.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useA
 creator/upload-project.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth L26, .from( L47, .from( L127|@/context/AuthContext, @/lib/supabase, skills, content, learning_content|review|redirect /instructor/dashboard|open, deny, reload
 creator/upload-video.tsx|teacher|app/(tabs)/creator.tsx|useAuth L3, useAuth L26, .from( L47, .from( L127|@/context/AuthContext, @/lib/supabase, skills, content, learning_content|review|redirect /instructor/dashboard|open, deny, reload
 creators/index.tsx|teacher|direct|useAuth L3, useAuth L61, .from( L81, .from( L102|@/context/AuthContext, @/lib/supabase, users, learning_content|review|redirect /instructor/dashboard|open, deny, reload
-downloads/index.tsx|learner|direct|const DOWNLOADED_CONTENT = [ L12, onPress L60|no direct query|review|disabled, missing integration|open, deny, reload
+downloads/index.tsx|learner|direct|const DOWNLOADED_CONTENT = [ L12, onPress L60|no direct query|review|replaced, mobile video cache with 24-hour expiry, UI unverified|open, deny, reload
 feedback.tsx|learner|app/support.tsx|setTimeout L110, onPress L118, onPress L149, onPress L183|no direct query|review|redirect /support|open, deny, reload
 forgot-password.tsx|guest|app/login.tsx, components/auth/EnhancedLoginForm.tsx|setTimeout L33, onPress L76, onPress L79, onPress L93|no direct query|high|kept or integrated, UI untested|open, deny, reload
 forums/index.tsx|learner|direct|const FORUM_CATEGORIES = [ L13, const RECENT_THREADS = [ L20, onPress L66|no direct query|review|integrated, UI untested|open, deny, reload
-gamification/badges.tsx|learner|direct|const BADGE_TABS = [ L14, const BADGES = [ L16, onPress L132, onPress L199|no direct query|review|disabled, missing integration|open, deny, reload
-gamification/challenges.tsx|learner|direct|const CHALLENGE_TABS = [ L14, const CHALLENGES = [ L16, onPress L111, onPress L170|no direct query|review|disabled, missing integration|open, deny, reload
-groups/index.tsx|learner|direct|const STUDY_GROUPS = [ L14, onPress L80, onPress L93, onPress L101|no direct query|review|disabled, missing integration|open, deny, reload
+gamification/badges.tsx|learner|direct|const BADGE_TABS = [ L14, const BADGES = [ L16, onPress L132, onPress L199|no direct query|review|replaced, completion badges, UI unverified|open, deny, reload
+gamification/challenges.tsx|learner|direct|const CHALLENGE_TABS = [ L14, const CHALLENGES = [ L16, onPress L111, onPress L170|no direct query|review|replaced, weekly and streak goals, UI unverified|open, deny, reload
+groups/index.tsx|learner|direct|const STUDY_GROUPS = [ L14, onPress L80, onPress L93, onPress L101|no direct query|review|replaced, membership and recent posts, UI unverified|open, deny, reload
 help/index.tsx|learner|app/(auth)/forgot-password.tsx, app/support.tsx|const FAQ_CATEGORIES = [ L14, const POPULAR_FAQS = [ L21, const SUPPORT_OPTIONS = [ L39, onPress L71|no direct query|review|redirect /support|open, deny, reload
 index.tsx|learner|direct|Redirect L7, Redirect L15|no direct query|review|redirect /home|open, deny, reload
 instructor/analytics/index.tsx|teacher|direct|const REVENUE_CHART_DATA = [ L23, const TOP_COURSES = [ L32, onPress L51, onPress L67|no direct query|review|integrated, UI untested|open, deny, reload
-instructor/course-insights.tsx|teacher|direct|const PERIOD_TABS = [ L16, const ENGAGEMENT_DATA = [ L18, const LESSON_PERFORMANCE = [ L28, const STUDENT_INSIGHTS = [ L35|no direct query|review|disabled, missing integration|open, deny, reload
+instructor/course-insights.tsx|teacher|direct|const PERIOD_TABS = [ L16, const ENGAGEMENT_DATA = [ L18, const LESSON_PERFORMANCE = [ L28, const STUDENT_INSIGHTS = [ L35|no direct query|review|replaced, lesson completion breakdown, UI unverified|open, deny, reload
 instructor/courses/create-step2.tsx|teacher|direct|onPress L95, onPress L164, onPress L190, onPress L206|no direct query|high|redirect /instructor/dashboard|open, deny, reload
 instructor/courses/create-step3.tsx|teacher|app/instructor/courses/create-step2.tsx|onPress L28, onPress L70, onPress L85, onPress L100|no direct query|high|redirect /instructor/dashboard|open, deny, reload
 instructor/courses/create-step4.tsx|teacher|app/instructor/courses/create-step3.tsx|onPress L21, onPress L170|no direct query|high|redirect /instructor/dashboard|open, deny, reload
 instructor/courses/create-step5.tsx|teacher|app/instructor/courses/create-step4.tsx|setTimeout L21, onPress L59, onPress L73, onPress L90|no direct query|high|redirect /instructor/dashboard|open, deny, reload
 instructor/courses/create.tsx|teacher|app/instructor/courses/create-step2.tsx, app/instructor/courses/create-step3.tsx|const CATEGORIES = [ L13, const LEVELS = [ L14, onPress L29, onPress L85|no direct query|high|kept or integrated, UI untested|open, deny, reload
 instructor/dashboard.tsx|teacher|app/instructor/courses/create-step5.tsx|const INSTRUCTOR_STATS = [ L13, const RECENT_ENROLLMENTS = [ L20|no direct query|review|kept or integrated, UI untested|open, deny, reload
-instructor/qa/index.tsx|teacher|direct|const QA_TABS = [ L14, const QUESTIONS = [ L16, onPress L95, onPress L168|no direct query|review|disabled, missing integration|open, deny, reload
-instructor/revenue.tsx|teacher|direct|const PERIOD_TABS = [ L16, const EARNINGS_DATA = [ L18, const TRANSACTIONS = [ L27, onPress L48|no direct query|review|disabled, missing integration|open, deny, reload
-instructor/students/index.tsx|teacher|direct|const STUDENTS = [ L13, onPress L33, onPress L60|no direct query|review|disabled, missing integration|open, deny, reload
-leaderboard/index.tsx|learner|direct|const LEADERBOARD_DATA = [ L14, onPress L48, onPress L63|no direct query|review|disabled, missing integration|open, deny, reload
+instructor/qa/index.tsx|teacher|direct|const QA_TABS = [ L14, const QUESTIONS = [ L16, onPress L95, onPress L168|no direct query|review|replaced, course topics and reply links, UI unverified|open, deny, reload
+instructor/revenue.tsx|teacher|direct|const PERIOD_TABS = [ L16, const EARNINGS_DATA = [ L18, const TRANSACTIONS = [ L27, onPress L48|no direct query|review|replaced, free enrollments only, payments blocked, UI unverified|open, deny, reload
+instructor/students/index.tsx|teacher|direct|const STUDENTS = [ L13, onPress L33, onPress L60|no direct query|review|replaced, pseudonymous roster and progress, UI unverified|open, deny, reload
+leaderboard/index.tsx|learner|direct|const LEADERBOARD_DATA = [ L14, onPress L48, onPress L63|no direct query|review|replaced, opt-in rankings, UI unverified|open, deny, reload
 learning-paths/index.tsx|learner|direct|const LEARNING_PATHS = [ L13, const PATH_SKILLS = [ L64, onPress L81|no direct query|review|integrated, UI untested|open, deny, reload
 learning/code-editor.tsx|learner|direct|const CODE_TEMPLATES = [ L23, setTimeout L39, onPress L57, onPress L61|no direct query|review|integrated, UI untested|open, deny, reload
-learning/design-studio.tsx|learner|direct|const TOOLS = [ L14, const COLORS = [ L23, const LAYERS = [ L27, onPress L45|no direct query|review|disabled, missing integration|open, deny, reload
+learning/design-studio.tsx|learner|direct|const TOOLS = [ L14, const COLORS = [ L23, const LAYERS = [ L27, onPress L45|no direct query|review|replaced, poster editor, UI unverified|open, deny, reload
 learning/flashcards.tsx|learner|direct|const FLASHCARD_SETS = [ L16, const SAMPLE_CARDS = [ L23, onPress L84, onPress L105|no direct query|review|integrated, UI untested|open, deny, reload
-learning/mind-maps.tsx|learner|direct|const MIND_MAPS = [ L14, const CONCEPT_NODES = [ L21, onPress L44, onPress L76|no direct query|review|disabled, missing integration|open, deny, reload
-learning/practice-test.tsx|learner|direct|const PRACTICE_TESTS = [ L14, const TEST_QUESTIONS = [ L21, onPress L101, onPress L219|no direct query|review|disabled, missing integration|open, deny, reload
-learning/simulations.tsx|learner|direct|const SIMULATION_CATEGORIES = [ L14, const SIMULATIONS = [ L16, const SIMULATION_STEPS = [ L67, onPress L107|no direct query|review|disabled, missing integration|open, deny, reload
+learning/mind-maps.tsx|learner|direct|const MIND_MAPS = [ L14, const CONCEPT_NODES = [ L21, onPress L44, onPress L76|no direct query|review|replaced, branch editor, UI unverified|open, deny, reload
+learning/practice-test.tsx|learner|direct|const PRACTICE_TESTS = [ L14, const TEST_QUESTIONS = [ L21, onPress L101, onPress L219|no direct query|review|replaced, private flashcard practice, UI unverified|open, deny, reload
+learning/simulations.tsx|learner|direct|const SIMULATION_CATEGORIES = [ L14, const SIMULATIONS = [ L16, const SIMULATION_STEPS = [ L67, onPress L107|no direct query|review|replaced, projectile lab, UI unverified|open, deny, reload
 learning/study-timer.tsx|learner|direct|const TIMER_MODES = [ L14, const RECENT_SESSIONS = [ L20, onPress L85, onPress L101|no direct query|review|kept timer, removed example history|open, deny, reload
 lessons/[id]/_layout.tsx|learner|app/lessons/[id]/quiz.tsx, app/lessons/[id]/quiz/results.tsx|UI / untested|no direct query|high|kept or integrated, UI untested|open, deny, reload
 lessons/[id]/notes.tsx|learner|app/lessons/[id]/quiz.tsx, app/lessons/[id]/quiz/results.tsx|const MOCK_NOTES = [ L14, onPress L46, onPress L50, onPress L81|no direct query|high|merged into lesson|open, deny, reload
@@ -101,20 +101,20 @@ lessons/[id]/video.tsx|learner|app/lessons/[id]/quiz.tsx, app/lessons/[id]/quiz/
 lessons/_layout.tsx|learner|direct|UI / untested|no direct query|high|kept or integrated, UI untested|open, deny, reload
 live-sessions/index.tsx|learner|app/(student)/dashboard.tsx, src/index.ts|const LIVE_SESSIONS = [ L14, onPress L66, onPress L81|no direct query|review|redirect /classes|open, deny, reload
 login.tsx|guest|app/(student)/profile.tsx, app/forgot-password.tsx|useAuth L3, useAuth L24, setTimeout L57, onPress L110|no direct query|high|kept or integrated, UI untested|open, deny, reload
-marketplace/index.tsx|learner|direct|const MARKETPLACE_CATEGORIES = [ L14, const MARKETPLACE_ITEMS = [ L21, onPress L77, onPress L110|no direct query|review|disabled, missing integration|open, deny, reload
+marketplace/index.tsx|learner|direct|const MARKETPLACE_CATEGORIES = [ L14, const MARKETPLACE_ITEMS = [ L21, onPress L77, onPress L110|no direct query|review|replaced, free catalog, UI unverified|open, deny, reload
 messages/index.tsx|learner|app/(creator)/activity.tsx, app/(student)/messages.tsx|const CONVERSATIONS = [ L12, onPress L70|no direct query|review|redirect /inbox|open, deny, reload
 modal.tsx|learner|direct|UI / untested|no direct query|review|redirect /home|open, deny, reload
 notifications/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
 notifications/index.tsx|learner|app/(student)/dashboard.tsx, app/(tabs)/community.tsx|const NOTIFICATIONS = [ L14, const NOTIFICATION_TYPES = [ L67, onPress L92, onPress L117|no direct query|review|kept or integrated, UI untested|open, deny, reload
-notifications/reminders.tsx|learner|direct|const REMINDERS = [ L14, const WEEK_DAYS = [ L57, onPress L77|no direct query|review|disabled, missing integration|open, deny, reload
-payment/index.tsx|learner|app/admin/dashboard.tsx, app/courses/[id]/enroll.tsx|const PAYMENT_METHODS = [ L14, const TRANSACTIONS = [ L20, onPress L47, onPress L58|no direct query|review|disabled, missing integration|open, deny, reload
+notifications/reminders.tsx|learner|direct|const REMINDERS = [ L14, const WEEK_DAYS = [ L57, onPress L77|no direct query|review|replaced, inbox collection and opt-in local alerts, UI unverified|open, deny, reload
+payment/index.tsx|learner|app/admin/dashboard.tsx, app/courses/[id]/enroll.tsx|const PAYMENT_METHODS = [ L14, const TRANSACTIONS = [ L20, onPress L47, onPress L58|no direct query|review|replaced, free enrollment only, payments blocked, UI unverified|open, deny, reload
 profile-setup.tsx|learner|app/verify-email.tsx|const SKILLS = [ L20, const GOALS = [ L28, const EXPERIENCE_LEVELS = [ L37, const TIME_COMMITMENTS = [ L43|no direct query|review|redirect /account|open, deny, reload
 profile/[id].tsx|learner|app/(student)/profile.tsx, app/(tabs)/profile.tsx|useAuth L3, useAuth L25, .from( L39, .from( L59|@/context/AuthContext, @/lib/supabase, users, user_follows|review|integrated, UI untested|open, deny, reload
 profile/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
 profile/edit.tsx|learner|app/(student)/profile.tsx, app/(tabs)/profile.tsx|useAuth L4, useAuth L35, setTimeout L74, onPress L112|no direct query|review|redirect /account|open, deny, reload
 profile/index.tsx|learner|app/(creator)/index.tsx, app/(student)/index.tsx|useAuth L3, useAuth L40, onPress L71, onPress L89|no direct query|review|redirect /account|open, deny, reload
 progress/index.tsx|learner|direct|const COURSE_PROGRESS = [ L23, const WEEKLY_ACTIVITY = [ L29, onPress L49|no direct query|review|integrated, UI untested|open, deny, reload
-referral/index.tsx|learner|direct|const REWARDS = [ L21, const REFERRAL_HISTORY = [ L27, onPress L52, onPress L80|no direct query|review|disabled, missing integration|open, deny, reload
+referral/index.tsx|learner|direct|const REWARDS = [ L21, const REFERRAL_HISTORY = [ L27, onPress L52, onPress L80|no direct query|review|replaced, invitation creation and redemption, UI unverified|open, deny, reload
 reset-password.tsx|guest|app/(auth)/forgot-password.tsx, services/authService.ts|setTimeout L41, onPress L49, onPress L66, onPress L105|no direct query|high|kept or integrated, UI untested|open, deny, reload
 role-selection.tsx|learner|app/login.tsx, app/welcome.tsx|const ROLES = [ L22, onPress L80, onPress L109, onPress L134|no direct query|review|redirect /signup|open, deny, reload
 search/index.tsx|learner|app/(student)/explore.tsx, app/search/results.tsx|const RECENT_SEARCHES = [ L13, const TRENDING_SEARCHES = [ L14, const POPULAR_INSTRUCTORS = [ L15, onPress L37|no direct query|review|redirect /explore|open, deny, reload
@@ -122,8 +122,8 @@ search/results.tsx|learner|app/search/index.tsx|onPress L40, onPress L43, onPres
 settings/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
 settings/about.tsx|learner|direct|const FEATURES = [ L13, const TEAM_LINKS = [ L20, onPress L36|no direct query|review|integrated, UI untested|open, deny, reload
 settings/index.tsx|learner|app/(student)/dashboard.tsx, app/(tabs)/profile.tsx|useAuth L2, onPress L24, onPress L34, onPress L43|no direct query|review|redirect /account|open, deny, reload
-settings/notifications.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L27|no direct query|review|disabled, missing integration|open, deny, reload
-settings/privacy.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L26|no direct query|review|disabled, missing integration|open, deny, reload
+settings/notifications.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L27|no direct query|review|replaced, course and message preferences, UI unverified|open, deny, reload
+settings/privacy.tsx|learner|components/settings/EnhancedSettingsScreen.tsx|onPress L26|no direct query|review|replaced, visibility, ranking, sessions and deletion request, UI unverified|open, deny, reload
 signup.tsx|guest|app/(auth)/signin.tsx, app/role-selection.tsx|useAuth L4, useAuth L26, setTimeout L87, onPress L108|no direct query|high|kept or integrated, UI untested|open, deny, reload
 skills/_layout.tsx|learner|direct|UI / untested|no direct query|review|kept or integrated, UI untested|open, deny, reload
 skills/index.tsx|learner|direct|.from( L79, .from( L117, .from( L124, .from( L133|@/lib/supabase, skills, learning_content|review|redirect /explore|open, deny, reload
