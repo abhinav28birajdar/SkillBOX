@@ -197,7 +197,7 @@ export const WelcomeTour: React.FC<WelcomeTourProps> = ({
                   <Ionicons name="checkmark" size={16} color="#FFFFFF" />
                 )}
               </View>
-              <Text style={styles.checkboxText}>Don't show this again</Text>
+              <Text style={styles.checkboxText}>Don’t show this again</Text>
             </Pressable>
           )}
 

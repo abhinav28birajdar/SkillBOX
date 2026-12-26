@@ -1,41 +1,21 @@
-import { OnboardingCarousel } from '@/components/auth/OnboardingCarousel';
-import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'expo-router';
-import { StatusBar, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-export default function WelcomeScreen() {
-  const router = useRouter();
-  const { enterDemoMode } = useAuth();
-
-  const handleComplete = () => {
-    router.replace('/role-selection');
-  };
-
-  const handleSkip = () => {
-    router.replace('/role-selection');
-  };
-
-  const handleDemoMode = () => {
-    enterDemoMode();
-    router.replace('/(tabs)');
-  };
-
+import { router } from "expo-router";
+import { Page, Panel, Label, Action } from "@/components/platform/ui";
+import { Image } from "react-native";
+export default function Welcome() {
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <OnboardingCarousel 
-        onComplete={handleComplete} 
-        onSkip={handleSkip}
-        onDemoMode={handleDemoMode}
+    <Page title="Learn at your pace" back={false}>
+      <Image
+        source={require("../assets/images/icon.png")}
+        style={{ width: 112, height: 112, borderRadius: 24 }}
       />
-    </SafeAreaView>
+      <Panel>
+        <Label>
+          Choose a skill, pick up where you left off and ask your instructor for
+          feedback.
+        </Label>
+        <Action label="Get started" onPress={() => router.push("/signup")} />
+        <Action label="Sign in" quiet onPress={() => router.push("/login")} />
+      </Panel>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-});

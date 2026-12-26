@@ -274,7 +274,7 @@ export default function TeacherDashboard() {
             <View style={styles.activityContent}>
               <Text style={styles.activityTitle}>New student enrollment</Text>
               <Text style={styles.activityText}>
-                Sarah Johnson enrolled in "React Native Masterclass"
+                Sarah Johnson enrolled in &quot;React Native Masterclass&quot;
               </Text>
               <Text style={styles.activityTime}>2 hours ago</Text>
             </View>
@@ -287,7 +287,7 @@ export default function TeacherDashboard() {
             <View style={styles.activityContent}>
               <Text style={styles.activityTitle}>New 5-star review</Text>
               <Text style={styles.activityText}>
-                "Excellent course! Very detailed and easy to follow."
+                &quot;Excellent course! Very detailed and easy to follow.&quot;
               </Text>
               <Text style={styles.activityTime}>5 hours ago</Text>
             </View>
@@ -300,7 +300,7 @@ export default function TeacherDashboard() {
             <View style={styles.activityContent}>
               <Text style={styles.activityTitle}>Course sale</Text>
               <Text style={styles.activityText}>
-                You earned $49.99 from "JavaScript Fundamentals"
+                You earned $49.99 from &quot;JavaScript Fundamentals&quot;
               </Text>
               <Text style={styles.activityTime}>1 day ago</Text>
             </View>
@@ -310,7 +310,7 @@ export default function TeacherDashboard() {
 
       {/* Performance Insights */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>This Week's Insights</Text>
+        <Text style={styles.sectionTitle}>This Week’s Insights</Text>
         <View style={styles.insightsContainer}>
           <View style={styles.insightCard}>
             <Text style={styles.insightTitle}>📈 Course Views</Text>

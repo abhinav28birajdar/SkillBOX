@@ -1,63 +1,36 @@
-import { Tabs } from 'expo-router';
-
-import { Platform } from 'react-native';
-
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
-import { useAuth } from '@/context/AuthContext';
-import { useColorScheme } from '@/hooks/useColorScheme';
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  const { user } = useAuth();
-
-
+import { Tabs } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { usePalette } from "@/components/platform/ui";
+const items = [
+  ["home", "Home", "home"],
+  ["explore", "Explore", "compass"],
+  ["learning", "My Learning", "book"],
+  ["inbox", "Messages", "chatbubbles"],
+  ["account", "Profile", "person"],
+] as const;
+export default function Layout() {
+  const c = usePalette();
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: 'absolute',
-          },
-          default: {},
-        }),
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="magnifyingglass" color={color} />,
-        }}
-      />
-      {(user?.role === 'creator' || user?.role === 'teacher_approved') && (
+        headerShown: false,
+        tabBarActiveTintColor: c.accent,
+        tabBarInactiveTintColor: c.muted,
+        tabBarStyle: { backgroundColor: c.card },
+      }}
+    >
+      {items.map(([name, title, icon]) => (
         <Tabs.Screen
-          name="creator"
+          key={name}
+          name={name}
           options={{
-            title: 'Creator',
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="video.fill" color={color} />,
+            title,
+            tabBarIcon: ({ color }) => (
+              <Ionicons name={icon} size={23} color={color} />
+            ),
           }}
         />
-      )}
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
-        }}
-      />
+      ))}
     </Tabs>
   );
 }

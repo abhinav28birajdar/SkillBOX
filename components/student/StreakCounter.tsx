@@ -45,7 +45,7 @@ export const StreakCounter: React.FC<StreakCounterProps> = ({
     return 'Legendary streak! 👑';
   };
 
-  const getStreakColor = () => {
+  const getStreakColor = (): [string,string,...string[]] => {
     if (streak < 7) return ['#F59E0B', '#F97316'];
     if (streak < 30) return ['#EF4444', '#DC2626'];
     return ['#8B5CF6', '#6366F1'];

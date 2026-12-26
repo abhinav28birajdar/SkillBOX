@@ -348,7 +348,7 @@ export default function StudentDashboard() {
 
       {/* Learning Goals */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Today's Learning Goal</Text>
+        <Text style={styles.sectionTitle}>Today’s Learning Goal</Text>
         <View style={styles.goalCard}>
           <View style={styles.goalInfo}>
             <Text style={styles.goalTitle}>30 minutes of learning</Text>

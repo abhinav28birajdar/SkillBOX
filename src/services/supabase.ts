@@ -1,25 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
-import 'react-native-url-polyfill/auto';
-import { SUPABASE_CONFIG } from '../../config/constants';
-
-if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
-  throw new Error('Missing Supabase configuration. Please check your .env file.');
-}
-
-export const supabase = createClient(
-  SUPABASE_CONFIG.url,
-  SUPABASE_CONFIG.anonKey,
-  {
-    auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false,
-    },
-  }
-) as any;
-
+import {supabase} from '@/lib/supabase'
+export {supabase}
 // Export typed version for use in service helpers
 export const typedSupabase = supabase as any;
 
@@ -33,13 +13,13 @@ export const getPublicUrl = (bucket: string, path: string): string => {
 export const uploadFile = async (
   bucket: string,
   path: string,
-  file: Blob | File,
+  file: Blob | File | string,
   contentType?: string
 ): Promise<string | null> => {
   try {
     const { data, error } = await supabase.storage
       .from(bucket)
-      .upload(path, file, {
+      .upload(path, typeof file==="string" ? await (await fetch(file)).arrayBuffer() : file, {
         contentType,
         upsert: true,
       });

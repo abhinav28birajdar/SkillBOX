@@ -35,7 +35,7 @@ export function BaseModal({ visible, onClose, children, title, height: modalHeig
         <TouchableOpacity style={styles.modalBackdrop} onPress={onClose} activeOpacity={1} />
         <Animated.View
           entering={FadeInDown.duration(300)}
-          style={[styles.modalContainer, modalHeight && { height: modalHeight }]}
+          style={[styles.modalContainer, modalHeight !== undefined && { height: modalHeight }]}
         >
           {title && (
             <View style={styles.modalHeader}>
@@ -78,7 +78,7 @@ export function ConfirmModal({
     default: ['#6366F1', '#8B5CF6'],
     danger: ['#EF4444', '#DC2626'],
     success: ['#10B981', '#059669'],
-  };
+  } as const;
 
   const icons = {
     default: 'help-circle',

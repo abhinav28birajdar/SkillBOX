@@ -3,7 +3,7 @@ import { FieldValues, Path, useForm, UseFormProps } from 'react-hook-form';
 import { ZodSchema } from 'zod';
 
 interface UseFormWithZodProps<T extends FieldValues> extends Omit<UseFormProps<T>, 'resolver'> {
-  schema: ZodSchema<T>;
+  schema: ZodSchema<T> & {_def:{typeName:string}};
 }
 
 export function useFormWithZod<T extends FieldValues>({

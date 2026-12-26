@@ -258,7 +258,7 @@ export default function ApiKeyManager({ visible, onClose, onComplete }: ApiKeyMa
                   lineHeight: 20,
                 }}>
                   Your API credentials are stored securely using Expo SecureStore and never shared. 
-                  You'll need to get these from your Supabase project dashboard.
+                  You’ll need to get these from your Supabase project dashboard.
                 </Text>
               </View>
 

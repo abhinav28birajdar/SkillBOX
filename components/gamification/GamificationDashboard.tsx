@@ -110,7 +110,7 @@ export function GamificationDashboard() {
     rare: ['#3B82F6', '#2563EB'],
     epic: ['#A855F7', '#7C3AED'],
     legendary: ['#F59E0B', '#D97706'],
-  };
+  } as const;
 
   const levelProgress = ((4000 - stats.pointsToNextLevel) / 4000) * 100;
 

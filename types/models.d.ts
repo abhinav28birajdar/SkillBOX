@@ -925,7 +925,7 @@ export interface LearningPath {
   total_courses?: number;
 }
 
-export interface SearchFilters {
+export interface CatalogSearchFilters {
   category?: string;
   skill_level?: SkillLevel;
   content_type?: ContentType;

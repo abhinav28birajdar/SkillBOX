@@ -8,7 +8,7 @@ interface StatsCardProps {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string | number;
-  colors: string[];
+  colors: [string,string,...string[]];
   index?: number;
   style?: ViewStyle;
 }

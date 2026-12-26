@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 
-import Button from '@/components/ui/Button.new';
+import {Button} from '@/components/ui/Button';
 import ModernInput from '@/components/ui/ModernInput';
 import { useEnhancedTheme } from '@/hooks/useEnhancedTheme';
 import { useFormWithZod } from '@/hooks/useFormWithZod';
@@ -180,7 +180,6 @@ export default function EnhancedLoginForm() {
         loading={isSubmitting}
         disabled={!isValid}
         fullWidth
-        gradient
         style={{ marginBottom: spacing.lg }}
       />
 
@@ -206,7 +205,6 @@ export default function EnhancedLoginForm() {
         <Button
           title="Google"
           variant="outline"
-          icon="logo-google"
           onPress={() => {
             // TODO: Implement Google Sign-In
             Alert.alert('Coming Soon', 'Google Sign-In will be available soon!');
@@ -216,7 +214,6 @@ export default function EnhancedLoginForm() {
         <Button
           title="Apple"
           variant="outline"
-          icon="logo-apple"
           onPress={() => {
             // TODO: Implement Apple Sign-In
             Alert.alert('Coming Soon', 'Apple Sign-In will be available soon!');
@@ -231,7 +228,7 @@ export default function EnhancedLoginForm() {
           fontSize: fontSize.base,
           color: colors.textSecondary,
         }}>
-          Don't have an account? {' '}
+          Don’t have an account? {' '}
         </Text>
         <TouchableOpacity onPress={() => router.push('/signup' as any)}>
           <Text style={{

@@ -64,7 +64,6 @@ function OptimizedFlashListComponent<T>({
     <FlashList
       data={data}
       renderItem={renderItem}
-      estimatedItemSize={estimatedItemSize}
       ListEmptyComponent={renderEmpty}
       refreshControl={
         onRefresh ? (
@@ -77,7 +76,6 @@ function OptimizedFlashListComponent<T>({
         ) : undefined
       }
       showsVerticalScrollIndicator={false}
-      removeClippedSubviews={true}
       {...props}
     />
   );

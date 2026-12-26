@@ -221,7 +221,7 @@ export default function OnboardingScreen() {
               resizeMode="contain"
             />
             <Text style={styles.completionText}>
-              Perfect! You're ready to start your learning journey. 
+              Perfect! You’re ready to start your learning journey.
               {selectedRole === 'teacher' 
                 ? ' You can begin creating courses and sharing your knowledge.'
                 : ' Explore courses tailored to your interests.'

@@ -118,17 +118,13 @@ export const OTPInput: React.FC<OTPInputProps> = ({
             }}
             style={styles.input}
             value={digit}
-            onChangeText={(text) => handleChange(text, index)}
+            onChangeText={(text) => text.length>1 ? handlePaste(index,text) : handleChange(text, index)}
             onKeyPress={(e) => handleKeyPress(e, index)}
             onFocus={() => handleFocus(index)}
             keyboardType="number-pad"
-            maxLength={1}
+            maxLength={length}
             selectTextOnFocus
-            onPaste={(e: any) => {
-              e.preventDefault();
-              const text = e.nativeEvent.text || '';
-              handlePaste(index, text);
-            }}
+
           />
         </View>
       ))}

@@ -102,7 +102,6 @@ class LiveSessionService {
   async startSession(id: string): Promise<boolean> {
     return this.updateSession(id, {
       status: 'ongoing',
-      actual_start_time: new Date().toISOString(),
     });
   }
 
@@ -110,7 +109,6 @@ class LiveSessionService {
   async endSession(id: string): Promise<boolean> {
     return this.updateSession(id, {
       status: 'completed',
-      actual_end_time: new Date().toISOString(),
     });
   }
 

@@ -51,7 +51,7 @@ export function PaginatedList<T>({
       return (
         <View style={styles.endMessage}>
           <Text style={[styles.endMessageText, { color: theme.colors.textSecondary }]}>
-            That's all for now!
+            That’s all for now!
           </Text>
         </View>
       );

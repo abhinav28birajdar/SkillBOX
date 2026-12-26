@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </View>
             <Text style={styles.errorTitle}>Oops! Something went wrong</Text>
             <Text style={styles.errorSubtitle}>
-              We're sorry for the inconvenience. Please try again.
+              We’re sorry for the inconvenience. Please try again.
             </Text>
           </LinearGradient>
 

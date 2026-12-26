@@ -1,0 +1,206 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import * as Picker from "expo-image-picker";
+import { randomUUID } from "expo-crypto";
+import { Image } from "react-native";
+import { useAuth } from "@/context/AuthContext";
+import { db, read } from "@/lib/client";
+import {
+  Page,
+  Panel,
+  Action,
+  Field,
+  Label,
+  useRows,
+} from "@/components/platform/ui";
+export default function Account() {
+  const { user, signOut, refresh } = useAuth();
+  const [form, set] = useState(() => {
+    const {
+      name,
+      username,
+      bio,
+      skills,
+      interests,
+      goals,
+      level,
+      visible,
+      avatar,
+    } = user!;
+    return {
+      name,
+      username,
+      bio,
+      skills,
+      interests,
+      goals,
+      level,
+      visible,
+      avatar,
+    };
+  });
+  const [statement, write] = useState("");
+  const {
+    value,
+    status,
+    refresh: reload,
+  } = useRows(
+    async () => ({
+      application: await read(
+        db
+          .from("applications")
+          .select("*")
+          .eq("student", user!.id)
+          .maybeSingle(),
+      ),
+      photo: form.avatar
+        ? (
+            await read(
+              db.storage.from("avatars").createSignedUrl(form.avatar, 600),
+            )
+          ).signedUrl
+        : null,
+    }),
+    user!.id + form.avatar,
+  );
+  async function photo(camera: boolean) {
+    if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
+      throw Error("Enable camera access in Settings.");
+    const result = await (
+      camera ? Picker.launchCameraAsync : Picker.launchImageLibraryAsync
+    )({ allowsEditing: true, aspect: [1, 1], quality: 0.65 });
+    if (result.canceled) return;
+    const file = result.assets[0],
+      path = user!.id + "/" + randomUUID();
+    const body = await (await fetch(file.uri)).arrayBuffer();
+    if (body.byteLength > 2000000)
+      throw Error("Select a JPEG or PNG smaller than 2 MB.");
+    await read(
+      db.storage
+        .from("avatars")
+        .upload(path, body, { contentType: file.mimeType || "image/jpeg" }),
+    );
+    set({ ...form, avatar: path });
+  }
+  return (
+    <Page
+      title={user?.username ? "Your profile" : "Set up your profile"}
+      back={false}
+    >
+      {status}
+      <Panel>
+        {value?.photo && (
+          <Image
+            source={{ uri: value.photo }}
+            style={{ width: 96, height: 96, borderRadius: 48 }}
+          />
+        )}
+        <Action quiet label="Choose photo" onPress={() => photo(false)} />
+        <Action quiet label="Take photo" onPress={() => photo(true)} />
+        {form.avatar && (
+          <Action
+            quiet
+            label="Remove photo"
+            onPress={() => set({ ...form, avatar: null })}
+          />
+        )}
+        {(
+          [
+            "name",
+            "username",
+            "bio",
+            "skills",
+            "interests",
+            "goals",
+            "level",
+          ] as const
+        ).map((k) => (
+          <Field
+            key={k}
+            label={k[0].toUpperCase() + k.slice(1)}
+            value={form[k] || ""}
+            onChangeText={(v) => set({ ...form, [k]: v })}
+          />
+        ))}
+        <Action
+          quiet
+          label={
+            form.visible
+              ? "Public profile · make private"
+              : "Private profile · make public"
+          }
+          onPress={() => set({ ...form, visible: !form.visible })}
+        />
+        <Action
+          label="Save profile"
+          onPress={async () => {
+            if (
+              !form.name.trim() ||
+              !/^[a-z0-9_]{3,32}$/.test(form.username || "")
+            )
+              throw Error(
+                "Enter a name and a 3–32 character username using lowercase letters, digits or underscores.",
+              );
+            await read(
+              db
+                .from("profiles")
+                .update(form)
+                .eq("id", user!.id)
+                .select()
+                .single(),
+            );
+            if (user?.avatar && user.avatar !== form.avatar)
+              await read(db.storage.from("avatars").remove([user.avatar]));
+            refresh();
+            router.replace("/home");
+          }}
+        />
+      </Panel>
+      {user?.role === "student" && (
+        <Panel>
+          <Label title>Teach on SkillBOX</Label>
+          {value?.application ? (
+            <Label>
+              {value.application.status} {value.application.reason}
+            </Label>
+          ) : (
+            <>
+              <Field
+                label="Describe your teaching experience"
+                value={statement}
+                onChangeText={write}
+                multiline
+              />
+              <Action
+                label="Apply"
+                onPress={async () => {
+                  await read(db.from("applications").insert({ statement }));
+                  reload();
+                }}
+              />
+            </>
+          )}
+        </Panel>
+      )}
+      {user?.role === "teacher" && (
+        <Action
+          label="Instructor dashboard"
+          onPress={() => router.push("/instructor/dashboard")}
+        />
+      )}
+      {user?.role === "admin" && (
+        <Action
+          label="Review applications"
+          onPress={() => router.push("/admin/dashboard")}
+        />
+      )}
+      <Action
+        quiet
+        label="Certificates"
+        onPress={() => router.push("/certificates")}
+      />
+      <Action quiet label="Support" onPress={() => router.push("/support")} />
+      <Action quiet label="Sign out" onPress={signOut} />
+    </Page>
+  );
+}

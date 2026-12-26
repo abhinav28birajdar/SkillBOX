@@ -3,7 +3,7 @@ import React from 'react';
 import {
     StyleSheet,
     Text,
-    TouchableOpacity,
+    Pressable,
     View,
     ViewProps,
     ViewStyle
@@ -29,7 +29,7 @@ export function Card({
   ...props
 }: CardProps) {
   const { theme } = useTheme();
-  
+
   const getVariantStyle = (): ViewStyle => {
     switch (variant) {
       case 'elevated':
@@ -78,7 +78,7 @@ export function Card({
         return {};
     }
   };
-  
+
   const cardStyle = [
     styles.card,
     getVariantStyle(),
@@ -88,15 +88,15 @@ export function Card({
 
   if (onPress || touchable) {
     return (
-      <TouchableOpacity
+      <Pressable
         style={cardStyle}
         onPress={onPress}
         disabled={disabled}
-        activeOpacity={0.7}
+
         {...props}
       >
         {children}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
@@ -159,7 +159,7 @@ export function ContentCard({
             right: 8,
             zIndex: 1,
           }}>
-            <TouchableOpacity
+            <Pressable
               onPress={onBookmarkPress}
               style={{
                 width: 32,
@@ -173,9 +173,9 @@ export function ContentCard({
               <Text style={{ color: 'white' }}>
                 {isBookmarked ? '❤️' : '🤍'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
-          
+
           {duration && (
             <View style={{
               position: 'absolute',
@@ -222,7 +222,7 @@ export function ContentCard({
         )}
 
         {/* Title */}
-        <Text 
+        <Text
           numberOfLines={2}
           style={{
             fontSize: 18,
@@ -236,7 +236,7 @@ export function ContentCard({
 
         {/* Description */}
         {description && (
-          <Text 
+          <Text
             numberOfLines={3}
             style={{
               fontSize: 14,
@@ -326,7 +326,7 @@ export function TeacherCard({
   ...props
 }: TeacherCardProps) {
   const { theme } = useTheme();
-  
+
   const cardStyle = StyleSheet.flatten([{ width: 280 }, style]);
 
   return (
@@ -360,7 +360,7 @@ export function TeacherCard({
           }}>
             {name}
           </Text>
-          
+
           {rating && (
             <View style={{
               flexDirection: 'row',
@@ -379,7 +379,7 @@ export function TeacherCard({
 
         {/* Follow Button */}
         {onFollowPress && (
-          <TouchableOpacity
+          <Pressable
             onPress={onFollowPress}
             style={{
               backgroundColor: isFollowing ? theme.colors.cardSecondary : theme.colors.primary,
@@ -397,13 +397,13 @@ export function TeacherCard({
             }}>
               {isFollowing ? 'Following' : 'Follow'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
 
       {/* Bio */}
       {bio && (
-        <Text 
+        <Text
           numberOfLines={3}
           style={{
             fontSize: 14,

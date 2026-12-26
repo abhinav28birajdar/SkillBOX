@@ -1,0 +1,2 @@
+const env=process.env
+if(env.EXPO_PUBLIC_SUPABASE_URL!=='https://stvxrheakkrnytwpdpht.supabase.co'||!/^sb_publishable_[\w-]{20,}$/.test(env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'')||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(env.EXPO_PUBLIC_EAS_PROJECT_ID||''))throw Error('Missing verified SkillBOX deployment settings')

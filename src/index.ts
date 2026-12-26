@@ -44,4 +44,4 @@ export { TeacherCard } from './components/teacher/TeacherCard';
 export type * from './types/database';
 
 // Constants
-export * from './config/constants';
+export * from '../config/constants';

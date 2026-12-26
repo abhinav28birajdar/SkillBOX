@@ -1,87 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import 'react-native-url-polyfill/auto';
-import { configManager } from './configManager';
-import { createTypedClient } from './supabase-types';
-
-// Default values for development
-const defaultUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const defaultKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key';
-
-// Initialize with default or stored credentials
-let supabaseUrl = defaultUrl;
-let supabaseAnonKey = defaultKey;
-
-// Try to load from secure storage
-(async () => {
-  try {
-    const config = await configManager.getSupabaseConfig();
-    if (config) {
-      supabaseUrl = config.url;
-      supabaseAnonKey = config.key;
-    }
-  } catch (error) {
-    console.warn('Could not load stored Supabase config:', error);
-  }
-})();
-
-export let supabase = createTypedClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-  realtime: {
-    params: {
-      eventsPerSecond: 10,
-    },
-  },
-});
-
-// Initialize Supabase with custom credentials
-export const initializeSupabase = (url?: string, key?: string) => {
-  if (url && key) {
-    return createTypedClient(url, key, {
-      auth: {
-        storage: AsyncStorage,
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false,
-      },
-    });
-  }
-  return supabase;
-}
-
-// Set Supabase credentials dynamically
-export const setSupabaseCredentials = async (url: string, key: string) => {
-  try {
-    const newClient = createTypedClient(url, key, {
-      auth: {
-        storage: AsyncStorage,
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false,
-      },
-    });
-
-    // Test the connection
-    const { error } = await newClient.from('user_profiles').select('count').limit(1);
-    if (error && error.code !== 'PGRST116' && error.code !== '42P01') {
-      throw new Error('Invalid Supabase credentials');
-    }
-
-    // Update the global supabase client
-    supabase = newClient;
-    supabaseUrl = url;
-    supabaseAnonKey = key;
-
-    return newClient;
-  } catch (error: any) {
-    throw new Error(error.message || 'Failed to connect with provided credentials');
-  }
-};
-
+import {db} from './client'
+import type {SupabaseClient} from '@supabase/supabase-js'
+export const supabase:SupabaseClient=db
 // Storage helpers
 export const uploadFile = async (
   bucket: string,
@@ -122,13 +41,13 @@ export const subscribeToTable = <T = any>(
 ) => {
   let subscription = supabase
     .channel(`public:${table}`)
-    .on('postgres_changes', 
-      { 
-        event: '*', 
-        schema: 'public', 
+    .on('postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
         table,
         ...(filters && { filter: filters.map(f => `${f.column}=eq.${f.value}`).join(',') })
-      }, 
+      },
       callback
     );
 
@@ -142,13 +61,13 @@ export const dbSelect = async <T = any>(
   filters?: Record<string, any>
 ) => {
   let query = supabase.from(from).select(select);
-  
+
   if (filters) {
     Object.entries(filters).forEach(([key, value]) => {
       query = query.eq(key, value);
     });
   }
-  
+
   const { data, error } = await query;
   if (error) throw error;
   return data as T[];
@@ -162,7 +81,7 @@ export const dbInsert = async <T = any>(
     .from(into)
     .insert(values)
     .select();
-    
+
   if (error) throw error;
   return data as T[];
 };
@@ -173,11 +92,11 @@ export const dbUpdate = async <T = any>(
   filters: Record<string, any>
 ) => {
   let query = (supabase as any).from(table).update(updates);
-  
+
   Object.entries(filters).forEach(([key, value]) => {
     query = query.eq(key, value);
   });
-  
+
   const { data, error } = await query.select();
   if (error) throw error;
   return data as T[];
@@ -188,11 +107,11 @@ export const dbDelete = async (
   filters: Record<string, any>
 ) => {
   let query = supabase.from(from).delete();
-  
+
   Object.entries(filters).forEach(([key, value]) => {
     query = query.eq(key, value);
   });
-  
+
   const { error } = await query;
   if (error) throw error;
 };
@@ -217,7 +136,7 @@ export const dbSelectPaginated = async <T = any>(
   } = {}
 ) => {
   let query = supabase.from(from).select(select, { count: 'exact' });
-  
+
   if (filters) {
     Object.entries(filters).forEach(([key, value]) => {
       if (Array.isArray(value)) {
@@ -227,19 +146,19 @@ export const dbSelectPaginated = async <T = any>(
       }
     });
   }
-  
+
   if (orderBy) {
     query = query.order(orderBy, { ascending });
   }
-  
+
   const from_index = (page - 1) * limit;
   const to_index = from_index + limit - 1;
-  
+
   query = query.range(from_index, to_index);
-  
+
   const { data, error, count } = await query;
   if (error) throw error;
-  
+
   return {
     data: data as T[],
     count: count || 0,
@@ -274,7 +193,7 @@ export const dbSearch = async <T = any>(
     .from(from)
     .select(select)
     .ilike(searchColumn, `%${searchTerm}%`);
-  
+
   if (filters) {
     Object.entries(filters).forEach(([key, value]) => {
       if (Array.isArray(value)) {
@@ -284,13 +203,13 @@ export const dbSearch = async <T = any>(
       }
     });
   }
-  
+
   if (orderBy) {
     query = query.order(orderBy, { ascending });
   }
-  
+
   query = query.limit(limit);
-  
+
   const { data, error } = await query;
   if (error) throw error;
   return data as T[];
