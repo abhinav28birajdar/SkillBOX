@@ -41,3 +41,7 @@ The next changes add certificate HTML export on web and native PDF sharing, sign
 ## Native permission review
 
 Both [push](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/51959991837) and [PR](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/51959998007) checks passed on bd9ce65. The subsequent cleanup removes orphaned camera, motion, biometric, simulated tutor and duplicate playback components along with expo-av, expo-face-detector, expo-camera, expo-local-authentication and expo-sensors. The routed player uses expo-video and profile capture uses expo-image-picker. CI now inspects generated Expo permission declarations. Final merged native manifests still require inspection on the signed binaries. Account password changes reauthenticate with the current password. Test with a disposable confirmed account before rollout.
+
+## RPC isolation
+
+The sixth transaction placed 21 privileged implementations in skillbox_rpc and retained permission-checked invoker functions in public. Keep both skillbox_rpc and skillbox_private outside the exposed schema list. The hosted SQL check counted zero client-executable public definer functions. A fresh Security Advisor scan showed zero errors, warnings and suggestions. The anonymous API check after deployment returned 406 for both internal schemas and 401 for 17 restricted endpoints. The public verifier returned HTTP 200 and null for an unknown credential. Authenticated client workflows still require pilot accounts.

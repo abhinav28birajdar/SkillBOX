@@ -12,6 +12,19 @@ const verification = await fetch(base + "/rest/v1/rpc/verify_certificate", {
 });
 assert.equal(verification.status, 200);
 assert.equal(await verification.json(), null);
+for (const schema of ["skillbox_private", "skillbox_rpc"]) {
+  const response = await fetch(base + "/rest/v1/rpc/verify_certificate", {
+    method: "POST",
+    body: JSON.stringify({ credential: crypto.randomUUID() }),
+    headers: {
+      apikey,
+      "Content-Type": "application/json",
+      "Content-Profile": schema,
+    },
+  });
+  console.log(schema, response.status);
+  assert.equal(response.status, 406);
+}
 const endpoints = [
   "preferences",
   "reminders",

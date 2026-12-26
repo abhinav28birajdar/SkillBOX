@@ -30,6 +30,18 @@ create publication supabase_realtime;
   );
   const sql = async (q, ...p) => (await db.query(q, p)).rows;
   const one = async (...args) => (await sql(...args))[0];
+  assert.deepEqual(
+    await sql(
+      "select proname from pg_proc where pronamespace='public'::regnamespace and prosecdef",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await sql(
+      "select proname from pg_proc where pronamespace='skillbox_rpc'::regnamespace and has_function_privilege('anon',oid,'execute')",
+    ),
+    [{ proname: "verify_certificate" }],
+  );
   const login = (id) =>
     db.exec(
       "reset role;set role authenticated;set request.jwt.claim.sub='" +
