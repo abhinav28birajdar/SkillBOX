@@ -309,7 +309,7 @@ type Tables = {
     Row: {
       id: string;
       course: string;
-      author: string;
+      author: string | null;
       client_id: string;
       parent: string | null;
       body: string;
@@ -319,7 +319,7 @@ type Tables = {
     Insert: {
       id?: string;
       course: string;
-      author?: string;
+      author?: string | null;
       client_id: string;
       parent?: string | null;
       body: string;
@@ -371,6 +371,7 @@ type Tables = {
       avatar: string | null;
       role: string;
       suspended: boolean;
+      erasure_pending: boolean;
     };
     Insert: {
       id: string;
@@ -385,6 +386,7 @@ type Tables = {
       avatar?: string | null;
       role?: string;
       suspended?: boolean;
+      erasure_pending?: boolean;
     };
     Update: Partial<Tables["profiles"]["Insert"]>;
     Relationships: [];
@@ -537,8 +539,8 @@ type Tables = {
     Relationships: [];
   };
   threads: {
-    Row: { id: string; course: string; student: string };
-    Insert: { id?: string; course: string; student: string };
+    Row: { id: string; course: string; student: string | null };
+    Insert: { id?: string; course: string; student?: string | null };
     Update: Partial<Tables["threads"]["Insert"]>;
     Relationships: [];
   };
@@ -668,6 +670,7 @@ export type Database = {
         };
         Returns: string;
       };
+      prepare_erasure: { Args: { subject_id: string }; Returns: string };
       publish_course: { Args: { cid: string }; Returns: undefined };
       redeem_invite: { Args: { invite: string }; Returns: undefined };
       report_content: {

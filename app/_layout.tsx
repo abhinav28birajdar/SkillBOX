@@ -1,3 +1,4 @@
+import { Erase } from "@/components/platform/Erase";
 import { reminderId } from "@/components/platform/history";
 import NetInfo from "@react-native-community/netinfo";
 import { OfflineLibrary } from "@/components/platform/Offline";
@@ -133,6 +134,7 @@ function Root() {
     return (
       <Page title="Account unavailable" back={false}>
         <Label>{error}</Label>
+        {accessDenied && <Erase />}
         <Action label="Retry" onPress={refresh} />
         <Action quiet label="Sign out" onPress={signOut} />
       </Page>

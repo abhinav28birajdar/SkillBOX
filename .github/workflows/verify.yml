@@ -20,6 +20,8 @@ jobs:
       - run: npm run type-check
       - run: npm run lint
       - run: npm test
+      - name: Check account erasure function
+        run: npx --yes deno@2.6.5 check --no-config --no-lock --node-modules-dir=none supabase/functions/delete-account/index.ts
       - run: npm run types:db && git diff --exit-code types/skillbox.ts
       - run: npx expo install --check
       - run: npx expo config --type introspect --json | node scripts/check-permissions.cjs

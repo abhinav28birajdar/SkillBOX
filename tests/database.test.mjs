@@ -8,7 +8,7 @@ test("SkillBOX database boundary", async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
-create role anon; create role authenticated; create schema auth;
+create role service_role;create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
 grant usage on schema auth to authenticated;
@@ -573,6 +573,60 @@ create publication supabase_realtime;
     await run("finish", free.id, 2, 1, 0, practice);
   }
   await assert.rejects(run("start", randomUUID(), 3, 1, 0, practice), /limit/);
+  await login(admin);
+  await assert.rejects(
+    sql("select prepare_erasure($1)", other),
+    /permission denied/,
+  );
+  await db.exec("reset role;set role service_role");
+  for (const held of [student, teacher, admin])
+    await assert.rejects(sql("select prepare_erasure($1)", held), /review/);
+  await login(other);
+  await sql("select append_note($1,$2,20,'Erase')", article, randomUUID());
+  const trash = (
+    await one("select post_message($1,$2,'Erase') id", cid, randomUUID())
+  ).id;
+  const chat = (await one("select contact_teacher($1) id", cid)).id;
+  await sql("select send_message($1,$2,'Erase')", chat, randomUUID());
+  const avatar = other + "/test.jpg";
+  await sql("insert into storage.objects values('avatars',$1)", avatar);
+  await db.exec("reset role;set role service_role");
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual(
+      JSON.parse((await one("select prepare_erasure($1) val", other)).val),
+      [{ path: avatar, bucket: "avatars" }],
+    );
+  await login(other);
+  assert.deepEqual(await sql("select * from courses"), []);
+  await db.exec("reset role");
+  await assert.rejects(
+    sql("delete from auth.users where id=$1", other),
+    /files first/,
+  );
+  await sql("delete from storage.objects where name=$1", avatar);
+  await sql("delete from auth.users where id=$1", other);
+  for (const [table, col] of [
+    ["profiles", "id"],
+    ["notes", "student"],
+    ["messages", "sender"],
+    ["progress", "student"],
+    ["notifications", "recipient"],
+    ["thread_participants", "member"],
+    ["enrollments", "student"],
+  ])
+    assert.deepEqual(
+      await sql("select * from " + table + " where " + col + "=$1", other),
+      [],
+    );
+  assert.deepEqual(
+    await one("select author,body from posts where id=$1", trash),
+    { author: null, body: "Deleted by author" },
+  );
+  await login(teacher);
+  await assert.rejects(
+    sql("select send_message($1,$2,'Closed')", chat, randomUUID()),
+    /blocked/,
+  );
   await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);
   await login(student);

@@ -1,3 +1,4 @@
+import { Erase } from "@/components/platform/Erase";
 import { PasswordChange } from "@/components/platform/PasswordChange";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -106,9 +107,10 @@ export default function Privacy() {
           <PasswordChange />
           <Panel>
             <Label title>Account deletion</Label>
+            {user.role === "student" && <Erase />}
             <Label>
-              Requests go to support for identity and retention review. Your
-              account stays active during review.
+              Manual requests go to support for identity and retention review.
+              Your account stays active during review.
             </Label>
             {value.request ? (
               <>

@@ -288,3 +288,33 @@ test("queued notes retain failed writes and retry the original operation", async
   );
   assert.deepEqual(removed, [a.nonce, b.nonce]);
 });
+test("account erasure binds both sessions to one user and limits file cleanup", async () => {
+  const { authorize, filesFor } =
+    await import("../supabase/functions/delete-account/guard.mjs");
+  const a = { sub: "learner", session_id: "original", role: "authenticated" },
+    b = {
+      ...a,
+      session_id: "fresh",
+      amr: [{ method: "password", timestamp: 950 }],
+    };
+  assert.equal(authorize(a, b, 1000), "learner");
+  for (const patch of [
+    { role: "anon" },
+    { sub: "other" },
+    { session_id: "original" },
+    { amr: [] },
+    { amr: [{ method: "otp", timestamp: 950 }] },
+    { amr: [{ method: "password", timestamp: 1020 }] },
+  ])
+    assert.equal(authorize(a, { ...b, ...patch }, 1000), null);
+  assert.equal(authorize(a, b, 1251), null);
+  const f = { bucket: "avatars", path: "learner/picture.jpg" };
+  assert.deepEqual(filesFor("learner", [f], "avatars"), [f.path]);
+  for (const patch of [
+    { bucket: "lessons" },
+    { path: "other/picture.jpg" },
+    { path: "learner/../other/picture.jpg" },
+    { path: "learner/%2e%2e/a" },
+  ])
+    assert.throws(() => filesFor("learner", [{ ...f, ...patch }], "avatars"));
+});
