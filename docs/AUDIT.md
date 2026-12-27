@@ -57,3 +57,9 @@ Both GitHub runs 52070950506 and 52070954589 passed. A clean three-platform Expo
 ## Later integration changes
 
 The app now includes conditional Google and Apple entry points, native offline launch with an unexpired session, queued playback checkpoints, notification history, reminder selection, device appearance and configured policy links. These supersede the corresponding implementation gaps in the earlier audit. Provider enablement, native execution, offline note replay and owner approval of policies are outstanding. The two-learner verification script has synthetic tests only.
+
+## December 27 integration verification
+
+The SQL editor returned 35 RLS-enabled public tables, six new functions and false for authenticated access to prepare_erasure after migrations 8–10. A connection interruption during migration 11 was followed by a read-only count of zero new policies. The retry returned three policies. Security Advisor then showed zero errors, warnings and suggestions. These checks cover database configuration only. The deletion function remains gated for a separate disposable-account pilot.
+
+The PGlite journey now exercises offline note idempotency, post and message report permissions, moderation and attachment revocation, quiz expiry and duplicate grading, private keys for answers, and staged deletion of a synthetic learner. The Node suite also checks mismatched deletion identities, stale password confirmation and cross-account file paths. Native devices, hosted learner accounts and provider delivery remain unverified.

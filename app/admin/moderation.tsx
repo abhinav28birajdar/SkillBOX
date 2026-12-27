@@ -62,13 +62,13 @@ function Decision({
       <Label muted>{t.id}</Label>
       {t.report && (
         <>
-          <Label title>Reported {t.report.source} post</Label>
+          <Label title>Reported {t.report.source} content</Label>
           <Label>{t.report.snapshot}</Label>
           <Action
             label={
               confirmation === "remove"
                 ? "Confirm removal and resolve"
-                : "Remove post"
+                : "Remove content"
             }
             onPress={async () => {
               if (reason.trim().length < 3)

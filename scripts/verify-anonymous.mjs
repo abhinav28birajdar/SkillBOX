@@ -26,6 +26,7 @@ for (const schema of ["skillbox_private", "skillbox_rpc"]) {
   assert.equal(response.status, 406);
 }
 const endpoints = [
+  "content_reports",
   "quiz_drafts",
   "rpc/thread_summary",
   "preferences",
@@ -55,5 +56,38 @@ for (const endpoint of endpoints) {
     headers: { apikey, "Content-Type": "application/json" },
   });
   console.log(endpoint, response.status);
+  assert.ok([401, 403].includes(response.status));
+}
+const args = {
+  append_note: ["lid", "nonce", "elapsed", "content"],
+  report_content: ["area", "item", "reason"],
+  review_content: ["report", "explanation"],
+  create_assessment: [
+    "cid",
+    "section",
+    "heading",
+    "instructions",
+    "minutes",
+    "items",
+    "nonce",
+  ],
+  assessment: [
+    "lid",
+    "operation",
+    "run_id",
+    "expected",
+    "question",
+    "selection",
+    "flagged",
+  ],
+  prepare_erasure: ["subject_id"],
+};
+for (const [fn, fields] of Object.entries(args)) {
+  const response = await fetch(base + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(fields.map((key) => [key, null]))),
+  });
+  console.log(fn, response.status);
   assert.ok([401, 403].includes(response.status));
 }

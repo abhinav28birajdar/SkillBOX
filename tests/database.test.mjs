@@ -416,6 +416,30 @@ create publication supabase_realtime;
   );
   await login(admin);
   await login(student);
+  const evidence = (
+    await one("select report_id from messages where attachment=$1", chatPath)
+  ).report_id;
+  const reportDM = () =>
+    one("select report_content('message',$1,'Unwanted message') id", evidence);
+  await assert.rejects(reportDM(), /unavailable/);
+  await login(other);
+  await assert.rejects(reportDM(), /unavailable/);
+  await login(teacher);
+  const caseId = (await reportDM()).id;
+  assert.equal((await reportDM()).id, caseId);
+  await login(admin);
+  await sql("select review_content($1,'Policy violation')", caseId);
+  await login(teacher);
+  assert.deepEqual(
+    await sql("select name from storage.objects where name=$1", chatPath),
+    [],
+  );
+  assert.equal(
+    (await one("select removed from messages where report_id=$1", evidence))
+      .removed,
+    true,
+  );
+  await login(student);
   const noteKey = randomUUID();
   const append = () =>
     one("select append_note($1,$2,30,'Private') id", article, noteKey);

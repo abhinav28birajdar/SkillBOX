@@ -1,4 +1,5 @@
 import { Report } from "@/components/platform/Report";
+import { olderThan, type Cursor } from "@/components/platform/history";
 import { useState, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -18,6 +19,8 @@ export default function Groups() {
       circle?: string;
     }>(),
     id = useAuth().user!.id;
+  const [pages, move] = useState<Cursor[]>([]),
+    cursor = pages[pages.length - 1];
   const [text, set] = useState(""),
     nonce = useRef("");
   const { value, status, refresh } = useRows(
@@ -28,19 +31,19 @@ export default function Groups() {
           : db.from("study_groups").select(),
       );
       const joined = await read(db.from("group_members").select("circle"));
+      const query = db
+        .from("group_posts")
+        .select()
+        .eq("circle", circle || "")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(41);
       const posts = circle
-        ? await read(
-            db
-              .from("group_posts")
-              .select()
-              .eq("circle", circle)
-              .order("created_at", { ascending: false })
-              .limit(60),
-          )
+        ? await read(cursor ? query.or(olderThan(cursor)) : query)
         : [];
       return { groups, joined, posts };
     },
-    [id, course, circle].join("/"),
+    [id, course, circle, cursor?.id].join("/"),
     circle ? "group_posts" : undefined,
     circle ? "circle=eq." + circle : undefined,
   );
@@ -90,6 +93,7 @@ export default function Groups() {
                     set("");
                     nonce.current = "";
                   }
+                  move([]);
                   refresh();
                 }}
               />
@@ -110,7 +114,10 @@ export default function Groups() {
               />
             </Panel>
             {!value.posts.length && <Label>Write the first message.</Label>}
-            {value.posts.map((p) => (
+            {cursor && (
+              <Action quiet label="Latest posts" onPress={() => move([])} />
+            )}
+            {value.posts.slice(0, 40).map((p) => (
               <Panel key={p.id}>
                 <Label muted>
                   {p.author === id ? "You" : "Member " + p.author.slice(0, 6)} ·{" "}
@@ -122,6 +129,27 @@ export default function Groups() {
                 )}
               </Panel>
             ))}
+            {value.posts.length > 40 && (
+              <Action
+                label="Older posts"
+                onPress={() =>
+                  move([
+                    ...pages,
+                    {
+                      id: value.posts[39].id,
+                      created_at: value.posts[39].created_at,
+                    },
+                  ])
+                }
+              />
+            )}
+            {cursor && (
+              <Action
+                quiet
+                label="Newer posts"
+                onPress={() => move(pages.slice(0, -1))}
+              />
+            )}
           </>
         ) : (
           value && <Label>Join this group to read messages.</Label>

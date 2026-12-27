@@ -244,6 +244,8 @@ type Tables = {
       body: string;
       created_at: string;
       attachment: string | null;
+      report_id: string;
+      removed: boolean;
     };
     Insert: {
       id?: number;
@@ -253,6 +255,8 @@ type Tables = {
       body: string;
       created_at?: string;
       attachment?: string | null;
+      report_id?: string;
+      removed?: boolean;
     };
     Update: Partial<Tables["messages"]["Insert"]>;
     Relationships: [];
