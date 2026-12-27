@@ -114,7 +114,8 @@ function Save({
 }
 export default function Downloads() {
   const owner = useAuth().user!.id,
-    [play, open] = useState("");
+    [play, open] = useState(""),
+    [confirm, ask] = useState("");
   const local = useRows(
     async () => (Platform.OS === "web" ? [] : savedFiles(owner)),
     owner,
@@ -226,13 +227,22 @@ export default function Downloads() {
             />
             <Action
               quiet
-              label="Delete"
+              label={
+                confirm === r.id
+                  ? "Confirm deleting video and unsynced notes"
+                  : "Delete"
+              }
               onPress={async () => {
+                if (confirm !== r.id) return ask(r.id);
+                ask("");
                 open("");
                 await removeVideo(owner, r.id);
                 reload();
               }}
             />
+            {confirm === r.id && (
+              <Action quiet label="Keep download" onPress={() => ask("")} />
+            )}
           </Panel>
         );
       })}

@@ -1,7 +1,8 @@
 import { Erase } from "@/components/platform/Erase";
 import { reminderId } from "@/components/platform/history";
 import NetInfo from "@react-native-community/netinfo";
-import { OfflineLibrary } from "@/components/platform/Offline";
+import { flushNotes } from "@/components/platform/LocalNotes";
+import { OfflineLibrary, savedFiles } from "@/components/platform/Offline";
 import { useRef, useEffect, useState } from "react";
 import { destination } from "@/components/platform/destination";
 import {
@@ -18,7 +19,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { configured } from "@/lib/client";
 import { Page, Label, Action } from "@/components/platform/ui";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
-import { ActivityIndicator, Platform } from "react-native";
+import { ActivityIndicator, Platform, AppState } from "react-native";
 import { DisplayProvider } from "@/components/platform/DisplayProvider";
 function Root() {
   const { user, session, loading, error, refresh, signOut, accessDenied } =
@@ -63,6 +64,28 @@ function Root() {
       ),
     [],
   );
+  useEffect(() => {
+    if (!owner || offline || Platform.OS === "web") return;
+    let live = true;
+    const replay = async () => {
+      for (const movie of await savedFiles(owner)) {
+        if (!live) return;
+        await flushNotes(
+          owner,
+          movie.id,
+          () => live && movie.expiry > Date.now(),
+        ).catch(() => undefined);
+      }
+    };
+    void replay().catch(() => undefined);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void replay().catch(() => undefined);
+    });
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, [owner, offline]);
   const wasOffline = useRef(false);
   useEffect(() => {
     if (wasOffline.current && !offline && error && session) refresh();

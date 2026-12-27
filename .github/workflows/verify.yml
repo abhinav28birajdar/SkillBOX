@@ -22,6 +22,8 @@ jobs:
       - run: npm test
       - name: Check account erasure function
         run: npx --yes deno@2.6.5 check --no-config --no-lock --node-modules-dir=none supabase/functions/delete-account/index.ts
+      - name: Exercise deletion refusal paths without network access
+        run: npx --yes deno@2.6.5 test --no-config --no-lock --node-modules-dir=none --allow-env=SKILLBOX_ERASURE_POLICY supabase/functions/delete-account/handler_test.ts
       - run: npm run types:db && git diff --exit-code types/skillbox.ts
       - run: npx expo install --check
       - run: npx expo config --type introspect --json | node scripts/check-permissions.cjs

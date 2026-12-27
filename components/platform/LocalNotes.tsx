@@ -96,24 +96,12 @@ export function PendingNotes({
         return;
       }
       show("Syncing notes…");
-      await replayNotes(
+      await transfer(
+        owner,
+        id,
         items,
-        async (note) => {
-          if (!live) throw Error();
-          const session = (await db.auth.getSession()).data.session;
-          if (!session || session.user.id !== owner) throw Error();
-          return read(
-            db
-              .rpc("append_note", { lid: id, ...note })
-              .setHeader("Authorization", "Bearer " + session.access_token),
-          );
-        },
-        async (note) => {
-          await fs.deleteAsync(dir + note.nonce + ".json", {
-            idempotent: true,
-          });
-          if (live) update((old) => old.filter((n) => n.nonce !== note.nonce));
-        },
+        () => live,
+        (nonce) => update((old) => old.filter((n) => n.nonce !== nonce)),
       );
       if (live) show("Private notes synced.");
     }
@@ -141,4 +129,63 @@ export function PendingNotes({
       )}
     </>
   );
+}
+
+async function transfer(
+  owner: string,
+  id: string,
+  items: PendingNote[],
+  valid: () => boolean,
+  sent: (nonce: string) => void,
+) {
+  const dir = noteDir(owner, id);
+  await replayNotes(
+    items,
+    async (note) => {
+      if (!valid()) throw Error();
+      const session = (await db.auth.getSession()).data.session;
+      if (!session || session.user.id !== owner) throw Error();
+      return read(
+        db
+          .rpc("append_note", { lid: id, ...note })
+          .setHeader("Authorization", "Bearer " + session.access_token),
+      );
+    },
+    async (note) => {
+      await fs.deleteAsync(dir + note.nonce + ".json", {
+        idempotent: true,
+      });
+      if (valid()) sent(note.nonce);
+    },
+  );
+}
+export function flushNotes(owner: string, id: string, valid: () => boolean) {
+  const dir = noteDir(owner, id);
+  const previous = active.get(dir);
+  const job = (async () => {
+    if (previous) await previous.catch(() => undefined);
+    if (!valid()) return;
+    const items = await pending(dir);
+    if (!items.length || !valid()) return;
+    const session = (await db.auth.getSession()).data.session;
+    if (!session || session.user.id !== owner) return;
+    const lesson = await read(
+      db
+        .from("lessons")
+        .select("id")
+        .eq("id", id)
+        .eq("downloadable", true)
+        .eq("kind", "video")
+        .setHeader("Authorization", "Bearer " + session.access_token)
+        .maybeSingle(),
+    );
+    if (lesson && valid())
+      await transfer(owner, id, items, valid, () => undefined);
+  })();
+  active.set(dir, job);
+  const done = () => {
+    if (active.get(dir) === job) active.delete(dir);
+  };
+  void job.then(done, done);
+  return job;
 }
