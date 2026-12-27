@@ -59,7 +59,7 @@ export async function scheduleLocal(owner: string, id: string, due: string) {
     identifier: prefix(owner) + id,
     content: {
       title: "SkillBOX",
-      body: "You have a study reminder. Open your inbox for details.",
+      body: "You have a study reminder. Tap to view it.",
       data: { reminder: id },
     },
     trigger,

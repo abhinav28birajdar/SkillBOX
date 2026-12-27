@@ -1,5 +1,5 @@
 import * as fs from "expo-file-system/legacy";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Platform } from "react-native";
 import {
   OfflineSync,
@@ -74,6 +74,7 @@ function Save({
                 .from("lessons")
                 .select("id")
                 .eq("id", lesson.id)
+                .eq("media", lesson.media!)
                 .eq("downloadable", true)
                 .single(),
             );
@@ -118,6 +119,7 @@ export default function Downloads() {
     async () => (Platform.OS === "web" ? [] : savedFiles(owner)),
     owner,
   );
+  const [epoch, invalidate] = useState(0);
   const allowed = useRows(
     async () => {
       if (Platform.OS === "web") return [];
@@ -138,21 +140,28 @@ export default function Downloads() {
           )
         : [];
     },
-    owner,
+    owner + ":" + epoch,
     "lessons",
   );
   const reload = local.refresh,
     validate = allowed.refresh;
-  const [connected, connect] = useState(false);
+  const [connected, connect] = useState<boolean | null>(null),
+    previous = useRef<boolean | null>(null);
   useEffect(
     () =>
       NetInfo.addEventListener((n) => {
         const online =
-          n.isConnected === true && n.isInternetReachable !== false;
+          n.isConnected === false || n.isInternetReachable === false
+            ? false
+            : n.isConnected === true
+              ? true
+              : null;
+        if (previous.current === online) return;
+        previous.current = online;
         connect(online);
-        if (online) validate();
+        if (online) invalidate((v) => v + 1);
       }),
-    [validate],
+    [],
   );
 
   useEffect(() => {
@@ -189,7 +198,7 @@ export default function Downloads() {
       {local.value?.map((r) => {
         const lesson = allowed.value?.find((l) => l.id === r.id);
         if ((allowed.value && !lesson) || r.expiry <= Date.now()) return null;
-        if (connected && !allowed.value)
+        if (connected === null || (connected && !allowed.value))
           return (
             <Panel key={r.path}>
               <Label>Checking video access…</Label>

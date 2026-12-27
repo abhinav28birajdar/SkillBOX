@@ -19,6 +19,7 @@ function useAccount() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Row<"profiles"> | null>(null);
   const [loading, setLoading] = useState(configured);
+  const [denied, deny] = useState<string>();
   const [error, setError] = useState("");
   const [version, retry] = useState(0);
   const refresh = useCallback(() => retry((v) => v + 1), []);
@@ -57,10 +58,12 @@ function useAccount() {
         .then((row) => {
           if (!live) return;
           if (!row || row.suspended) {
+            deny(id);
             void Promise.allSettled([purge(id), clearLocal(id)]);
             setError("Account access is unavailable. Contact support.");
             return;
           }
+          deny(undefined);
           setProfile(row);
         })
         .catch(() => {
@@ -85,6 +88,7 @@ function useAccount() {
     session,
     user,
     profile: user,
+    accessDenied: !!id && denied === id,
     loading,
     error,
     refresh,

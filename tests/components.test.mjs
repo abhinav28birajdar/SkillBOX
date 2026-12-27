@@ -189,3 +189,24 @@ test("release evidence rejects a debug flag, wrong signer, version, or missing o
     assert.throws(() => inspectApk(...altered));
   }
 });
+test("history preserves microsecond ordering and reminder taps require the active account", () => {
+  const { olderThan, reminderId } = loadPure("history");
+  const id = "01234567-1234-1234-1234-123456789abc",
+    created_at = "2026-12-26T02:03:04.123456+00:00";
+  assert.equal(
+    olderThan({ id, created_at }),
+    "created_at.lt." +
+      created_at +
+      ",and(created_at.eq." +
+      created_at +
+      ",id.lt." +
+      id +
+      ")",
+  );
+  assert.throws(() =>
+    olderThan({ id, created_at: created_at + ",seen.eq.true" }),
+  );
+  assert.equal(reminderId("a", "study-a-" + id, id), id);
+  assert.equal(reminderId("b", "study-a-" + id, id), null);
+  assert.equal(reminderId("a", "study-a-../", "../"), null);
+});

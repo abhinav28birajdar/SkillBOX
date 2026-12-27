@@ -1,3 +1,4 @@
+import { reminderId } from "@/components/platform/history";
 import NetInfo from "@react-native-community/netinfo";
 import { OfflineLibrary } from "@/components/platform/Offline";
 import { useRef, useEffect, useState } from "react";
@@ -19,7 +20,8 @@ import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ActivityIndicator, Platform } from "react-native";
 import { DisplayProvider } from "@/components/platform/DisplayProvider";
 function Root() {
-  const { user, session, loading, error, refresh, signOut } = useAuth();
+  const { user, session, loading, error, refresh, signOut, accessDenied } =
+    useAuth();
   const owner = user?.username ? user.id : undefined;
   useEffect(() => {
     if (!owner || Platform.OS === "web") return;
@@ -34,13 +36,13 @@ function Root() {
           if (!live || !response) return;
           const request = response.notification.request;
           const id = request.content.data?.reminder;
-          if (
-            typeof id !== "string" ||
-            request.identifier !== "study-" + owner + "-" + id
-          )
-            return;
+          const selected = reminderId(owner!, request.identifier, id);
+          if (!selected) return;
           api.clearLastNotificationResponse();
-          router.push("/notifications");
+          router.push({
+            pathname: "/notifications/reminders",
+            params: { selected },
+          });
         }
         const sub = api.addNotificationResponseReceivedListener(handle);
         remove = () => sub.remove();
@@ -104,6 +106,7 @@ function Root() {
     !loading &&
     session &&
     !user &&
+    !accessDenied &&
     offline &&
     Platform.OS !== "web" &&
     (session.expires_at || 0) * 1000 > Date.now()
