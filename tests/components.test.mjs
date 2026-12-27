@@ -210,3 +210,45 @@ test("history preserves microsecond ordering and reminder taps require the activ
   assert.equal(reminderId("b", "study-a-" + id, id), null);
   assert.equal(reminderId("a", "study-a-../", "../"), null);
 });
+test("policy links reject credentials, non-HTTPS schemes and placeholder hosts", () => {
+  const { policyUrl } = require("../lib/policy.js");
+  for (const raw of [
+    undefined,
+    "javascript:alert(1)",
+    "https://example.com/privacy",
+    "http://site.com/terms",
+    "https://user@site.com/terms",
+    "https://site.com/?token=value",
+    "https://localhost/",
+    "https://127.0.0.1/",
+  ])
+    assert.equal(policyUrl(raw), null);
+  assert.equal(
+    policyUrl("https://legal.site.com/terms"),
+    "https://legal.site.com/terms",
+  );
+});
+test("learner verification requires positive owner evidence and rejects peer reads", async () => {
+  const { checkLearners } = await import("../scripts/learner-boundary.mjs");
+  const users = ["a", "b"];
+  const select = (i, t, column, id) =>
+    users[i] === id
+      ? [{ [column]: id, role: "student", suspended: false }]
+      : [];
+  await checkLearners(users, select);
+  await assert.rejects(
+    checkLearners(users, (i, t, ...args) =>
+      t === "notes" ? [] : select(i, t, ...args),
+    ),
+    /Inconclusive/,
+  );
+  await assert.rejects(
+    checkLearners(users, (i, t, ...args) =>
+      t === "submissions" && i === 1
+        ? [{ student: "a" }]
+        : select(i, t, ...args),
+    ),
+    /cross-account/,
+  );
+  await assert.rejects(checkLearners(["a", "a"], select), /distinct/);
+});

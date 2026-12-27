@@ -53,3 +53,7 @@ The seventh transaction returned 34 protected public tables and confirmed privat
 ## Guest web verification on fd06a9f
 
 Both GitHub runs 52070950506 and 52070954589 passed. A clean three-platform Expo export with public project settings was exercised using Chrome on Windows via the command in README. The 360 × 760 light and 1100 × 760 dark runs both passed the tour, learner signup validation, missing login password, empty recovery email, malformed callback, malformed certificate and guest guards for groups and admin. Screenshots are under docs/screenshots. This did not exercise authenticated accounts, provider redirects, email delivery or native applications.
+
+## Later integration changes
+
+The app now includes conditional Google and Apple entry points, native offline launch with an unexpired session, queued playback checkpoints, notification history, reminder selection, device appearance and configured policy links. These supersede the corresponding implementation gaps in the earlier audit. Provider enablement, native execution, offline note replay and owner approval of policies are outstanding. The two-learner verification script has synthetic tests only.

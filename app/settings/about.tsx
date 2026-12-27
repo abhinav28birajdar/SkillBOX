@@ -1,3 +1,4 @@
+import { Policies } from "@/components/platform/Policies";
 import Constants from "expo-constants";
 import { Page, Label, Panel } from "@/components/platform/ui";
 export default function About() {
@@ -10,6 +11,7 @@ export default function About() {
           Integration build. Email, distribution and device verification are
           pending.
         </Label>
+        <Policies />
       </Panel>
     </Page>
   );

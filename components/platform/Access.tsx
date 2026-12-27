@@ -1,3 +1,4 @@
+import { Policies } from "./Policies";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { callback, providers, externalLogin } from "./signin";
@@ -122,6 +123,7 @@ export function Access({
   return (
     <Page title={titles[mode]}>
       <Panel>
+        {mode === "signup" && <Policies />}
         {mode === "signup" && intent === "teach" && (
           <Label>
             After verification, open Profile and select Teach on SkillBOX to

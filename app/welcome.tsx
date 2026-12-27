@@ -1,3 +1,4 @@
+import { Policies } from "@/components/platform/Policies";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image, View } from "react-native";
@@ -53,6 +54,7 @@ export default function Welcome() {
         onPress={() => router.push("/role-selection")}
       />
       <Action label="Sign in" quiet onPress={() => router.push("/login")} />
+      <Policies />
     </Page>
   );
 }
