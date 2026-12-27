@@ -20,17 +20,46 @@ function useAccount() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Row<"profiles"> | null>(null);
   const [loading, setLoading] = useState(configured);
+  const [restoreError, setRestoreError] = useState(false);
+  const [attempt, restore] = useState(0);
+  const retryRestore = useCallback(() => restore((n) => n + 1), []);
   const [denied, deny] = useState<string>();
   const [error, setError] = useState("");
   const [version, retry] = useState(0);
   const refresh = useCallback(() => retry((v) => v + 1), []);
   useEffect(() => {
     if (!configured) return;
-    const { data } = db.auth.onAuthStateChange((_, next) => {
-      if (next || _ === "SIGNED_OUT") rememberEmail("");
+    let live = true,
+      changed = false;
+    const accept = (next: Session | null) => {
+      setRestoreError(false);
       setSession(next);
       setLoading(false);
+    };
+    const { data } = db.auth.onAuthStateChange((event, next) => {
+      // An initial null can also mean token refresh failed while offline.
+      // getSession reports that error explicitly. Never let an older read
+      // replace a sign-in or sign-out that happened during startup.
+      if (!live || event === "INITIAL_SESSION") return;
+      changed = true;
+      if (next || event === "SIGNED_OUT") rememberEmail("");
+      accept(next);
     });
+    setLoading(true);
+    void db.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!live || changed) return;
+        if (error) throw error;
+        accept(data.session);
+      })
+      .catch(() => {
+        if (!live || changed) return;
+        setRestoreError(true);
+        setLoading(false);
+      });
+    if (Platform.OS !== "web" && AppState.currentState === "active")
+      void db.auth.startAutoRefresh();
     const sub =
       Platform.OS !== "web"
         ? AppState.addEventListener("change", (s) =>
@@ -40,11 +69,35 @@ function useAccount() {
           )
         : null;
     return () => {
+      live = false;
       sub?.remove();
       data.subscription.unsubscribe();
+      if (Platform.OS !== "web") void db.auth.stopAutoRefresh();
     };
-  }, []);
+  }, [attempt]);
   const id = session?.user.id;
+  const checkAccess = useCallback(async () => {
+    if (!id) return;
+    const row = await read(
+      db.from("profiles").select("role,suspended").eq("id", id).single(),
+    );
+    if (row.suspended) {
+      if ((await db.auth.getSession()).data.session?.user.id === id) refresh();
+      return;
+    }
+    setProfile((current) =>
+      current?.id === id && current.role !== row.role
+        ? { ...current, role: row.role }
+        : current,
+    );
+  }, [id, refresh]);
+  useEffect(() => {
+    if (!id) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void checkAccess().catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [id, checkAccess]);
   useEffect(() => {
     return () => {
       if (id) void Promise.allSettled([purge(id), clearLocal(id)]);
@@ -91,6 +144,9 @@ function useAccount() {
     profile: user,
     accessDenied: !!id && denied === id,
     loading,
+    restoreError,
+    retryRestore,
+    checkAccess,
     error,
     refresh,
     isCreator: user?.role === "teacher",

@@ -16,7 +16,7 @@ jobs:
           cache: npm
       - run: node scripts/check-project.cjs
       - run: npm ci
-      - run: npx prettier --check app components/platform lib/client.ts context/AuthContext.tsx tests scripts/types.mjs types/skillbox.ts
+      - run: npx prettier --check app app.config.js components/platform lib/client.ts lib/sessionStorage.ts context/AuthContext.tsx tests scripts/types.mjs scripts/web-smoke.cjs types/skillbox.ts
       - name: Generate Expo route types before type checking
         run: |
           mkdir -p .expo/types

@@ -63,6 +63,18 @@ async function check() {
         .fill("test@example.invalid");
       await click("Sign in");
       await see("Enter your password.");
+      await click("Verify an email address");
+      await see("Verify your email");
+      assert.equal(
+        await page.getByLabel("Email", { exact: true }).inputValue(),
+        "test@example.invalid",
+      );
+      assert.ok(!page.url().includes("example"));
+      await see("Resend email");
+      await click("Continue");
+      await see("Enter the numeric code from your email.");
+      await click("I've confirmed my email · Sign in");
+      await see("Welcome back");
       await click("Forgot password?");
       await see("Recover your account");
       assert.ok(!page.url().includes("example"));
@@ -70,6 +82,8 @@ async function check() {
       await see("Enter a valid email address.");
       await page.goto("/auth/callback");
       await see("This link is invalid, expired or opened on another device.");
+      await click("Request another confirmation");
+      await see("Verify your email");
       await page.goto("/verify/malformed");
       await see("No matching certificate");
       await page.goto("/admin");

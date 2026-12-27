@@ -1,5 +1,7 @@
 # Unreleased SkillBOX integration
 
+Native sign-in now stores large sessions across encrypted entries and offers a retry after a failed restore. Email verification offers resend and a return to sign-in. Instructors can refresh approval status and save a draft before leaving. Enrolled learners can open their next unfinished lesson. Android builds validate the Firebase client configuration, and foreground alerts check the signed-in recipient. Live external mail, remote delivery and independent account tests remain pending.
+
 Added a clean Supabase schema, shared authentication, course and assessment workflows, instructor review, private messages, reservations, local policy tests and EAS profiles. See docs/AUDIT.md for limitations.
 
 Added course lifecycle controls, private attachments, quiz drafts, class reminders, guest web checks, offline playback reconciliation, provider-aware sign-in, accessibility settings and Android artifact inspection. These changes are under verification.

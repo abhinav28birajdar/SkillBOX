@@ -10,16 +10,25 @@ export function AssessmentEditor({
   heading,
   instructions,
   added,
+  onEdit,
 }: {
   cid: string;
   section: string;
   heading: string;
   instructions: string;
   added: () => void;
+  onEdit: (edited: boolean) => void;
 }) {
   const [minutes, set] = useState("0"),
     [items, update] = useState([blank()]),
     last = useRef({ key: "", nonce: "" });
+  useEffect(() => {
+    onEdit(
+      minutes !== "0" ||
+        items.length > 1 ||
+        items.some((q) => !!(q.prompt || q.options || q.solution)),
+    );
+  }, [minutes, items, onEdit]);
   return (
     <>
       <Field

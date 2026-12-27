@@ -38,7 +38,10 @@ export function Access({
   const [email, setEmail] = useState(address || ""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
-    [cool, setCool] = useState(0),
+    [cool, setCool] = useState(
+      mode === "verify" && intent === "sent" && pendingEmail ? 60 : 0,
+    ),
+    [sent, setSent] = useState(false),
     [verified, setVerified] = useState(recovery);
   useEffect(() => {
     if (!cool) return;
@@ -86,12 +89,13 @@ export function Access({
       return;
     }
     if (mode === "verify") {
-      const { error } = await db.auth.verifyOtp({
+      const { data, error } = await db.auth.verifyOtp({
         email: addr,
         type: "signup",
         token: code.trim(),
       });
-      if (error) throw error;
+      if (error || !data.session)
+        throw error || Error("Verification did not finish. Please sign in.");
       router.replace("/");
       return;
     }
@@ -106,7 +110,7 @@ export function Access({
     }
     if (mode === "signup" && password.length < 8)
       throw Error("Use at least eight characters.");
-    const { error } =
+    const { data, error } =
       mode === "signup"
         ? await db.auth.signUp({
             email: addr,
@@ -114,10 +118,16 @@ export function Access({
             options: { emailRedirectTo: callback() },
           })
         : await db.auth.signInWithPassword({ email: addr, password });
-    if (error) throw error;
-    if (mode === "signup") {
+    if (mode === "login" && error?.code === "email_not_confirmed") {
       rememberEmail(addr);
+      setPassword("");
       router.push("/verify-email");
+      return;
+    }
+    if (error) throw error;
+    if (mode === "signup" && !data.session) {
+      rememberEmail(addr);
+      router.push({ pathname: "/verify-email", params: { intent: "sent" } });
     } else router.replace("/");
   }
   return (
@@ -132,7 +142,9 @@ export function Access({
         )}
         {mode === "verify" && (
           <Label>
-            Open the email link on this device or enter your sign-up code.
+            Open the confirmation link on this device. If you opened it on
+            another device, return here and sign in. Only enter a code if the
+            email includes one.
           </Label>
         )}
         {mode === "reset" && !verified && (
@@ -193,25 +205,52 @@ export function Access({
         {mode === "login" && (
           <Action
             quiet
+            label="Verify an email address"
+            onPress={() => {
+              rememberEmail(email.trim());
+              setPassword("");
+              router.push("/verify-email");
+            }}
+          />
+        )}
+        {mode === "login" && (
+          <Action
+            quiet
             label="Forgot password?"
             onPress={() => router.push("/forgot-password")}
           />
         )}
         {mode === "verify" && (
-          <Action
-            quiet
-            disabled={cool > 0}
-            label={cool ? "Resend in " + cool + "s" : "Resend email"}
-            onPress={async () => {
-              const { error } = await db.auth.resend({
-                type: "signup",
-                email: email.trim(),
-                options: { emailRedirectTo: callback() },
-              });
-              if (error) throw error;
-              setCool(60);
-            }}
-          />
+          <>
+            <Action
+              quiet
+              label="I've confirmed my email · Sign in"
+              onPress={() => router.replace("/login")}
+            />
+            {sent && (
+              <Label>
+                Confirmation requested. Check your inbox and spam folder.
+              </Label>
+            )}
+            <Action
+              quiet
+              disabled={cool > 0}
+              label={cool ? "Resend in " + cool + "s" : "Resend email"}
+              onPress={async () => {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+                  throw Error("Enter a valid email address.");
+                setSent(false);
+                const { error } = await db.auth.resend({
+                  type: "signup",
+                  email: email.trim(),
+                  options: { emailRedirectTo: callback() },
+                });
+                if (error) throw error;
+                setSent(true);
+                setCool(60);
+              }}
+            />
+          </>
         )}
       </Panel>
     </Page>

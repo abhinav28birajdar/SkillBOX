@@ -15,6 +15,7 @@ import {
 } from "@/components/platform/ui";
 import type { Row } from "@/types/skillbox";
 import { Due } from "@/components/platform/Due";
+import { checkBasics, checkLesson } from "@/components/platform/curriculum";
 export default function Create() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { user } = useAuth();
@@ -65,19 +66,48 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
         : [],
     id || "new",
   );
-  async function save(next: number) {
-    const patch = { ...form, step: next };
+  const [quizEdited, editQuiz] = useState(false);
+  const [saved, showSaved] = useState(false);
+  const unsaved = !!(heading.trim() || content.trim() || path || quizEdited);
+  async function save(next: number, close = false) {
+    if (step === 2 && unsaved)
+      throw Error(
+        "Save the lesson or discard its changes before leaving the curriculum.",
+      );
+    if (next > step) {
+      checkBasics(form.title, form.description);
+      if (step >= 2 && !value?.length)
+        throw Error("Add at least one lesson before continuing.");
+    } else if (
+      Array.from(form.title.trim()).length < 3 ||
+      Array.from(form.title.trim()).length > 160
+    )
+      throw Error("Use 3–160 characters for the course title.");
+    const patch = {
+      ...form,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      step: next,
+    };
     if (!id) {
       const row = await read(
         db.from("courses").insert(patch).select().single(),
       );
-      router.setParams({ id: row.id });
+      if (!close) router.setParams({ id: row.id });
     } else {
       await read(
-        db.from("courses").update(patch).eq("id", id).select().single(),
+        db
+          .from("courses")
+          .update(patch)
+          .eq("id", id)
+          .eq("status", "draft")
+          .select()
+          .single(),
       );
       setStep(next);
     }
+    if (close) router.replace("/instructor/dashboard");
+    showSaved(false);
   }
   return (
     <Page
@@ -90,10 +120,15 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
       {status}
       {step === 1 && (
         <Panel>
+          <Label muted>
+            Give your draft a title. Add a description before continuing to
+            lessons.
+          </Label>
           {(Object.keys(form) as (keyof typeof form)[]).map((k) => (
             <Field
               key={k}
-              label={k}
+              label={k[0].toUpperCase() + k.slice(1)}
+              multiline={k === "description" || k === "outcomes"}
               value={form[k]}
               onChangeText={(v) => set({ ...form, [k]: v })}
             />
@@ -149,16 +184,24 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
         ))}
       {step === 2 && id && (
         <Panel>
+          <Label title>Add a lesson</Label>
+          <Label muted>
+            Enter the module, title and content, then save this lesson before
+            moving on.
+          </Label>
+          {saved && <Label>Lesson saved to your draft.</Label>}
           <Field label="Module" value={section} onChangeText={moduleName} />
           <Field label="Lesson title" value={heading} onChangeText={title} />
           {["article", "quiz", "assignment", "video", "document"].map((k) => (
             <Action
               key={k}
               quiet={mode !== k}
+              disabled={k !== mode && (!!path || quizEdited)}
               label={k}
               onPress={() => {
+                if (mode === k) return;
                 choose(k);
-                file("");
+                showSaved(false);
               }}
             />
           ))}
@@ -170,6 +213,7 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
           />
           {mode === "quiz" && (
             <AssessmentEditor
+              onEdit={editQuiz}
               cid={id}
               section={section}
               heading={heading}
@@ -177,13 +221,21 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
               added={() => {
                 title("");
                 body("");
+                editQuiz(false);
+                showSaved(true);
                 refresh();
               }}
             />
           )}
           {["video", "document"].includes(mode) && (
             <Action
-              label={path ? "Uploaded · replace" : "Upload MP4 or PDF"}
+              label={
+                path
+                  ? "Uploaded · replace"
+                  : mode === "video"
+                    ? "Upload MP4"
+                    : "Upload PDF"
+              }
               onPress={async () => {
                 const type = mode === "video" ? "video/mp4" : "application/pdf";
                 const picked = await Picker.getDocumentAsync({ type });
@@ -219,12 +271,13 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
             <Action
               label="Add lesson"
               onPress={async () => {
+                checkLesson(section, heading, content, mode, path);
                 await read(
                   db.rpc("add_lesson", {
                     cid: id,
-                    section,
-                    heading,
-                    content,
+                    section: section.trim(),
+                    heading: heading.trim(),
+                    content: content.trim(),
                     mode,
                     ...(path ? { object_path: path } : {}),
                   }),
@@ -232,7 +285,22 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
                 title("");
                 body("");
                 file("");
+                showSaved(true);
                 refresh();
+              }}
+            />
+          )}
+          {unsaved && (
+            <Action
+              quiet
+              label="Discard unsaved lesson"
+              onPress={() => {
+                title("");
+                body("");
+                file("");
+                choose("article");
+                editQuiz(false);
+                showSaved(false);
               }}
             />
           )}
@@ -250,6 +318,11 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
           <Action
             label="Publish course"
             onPress={async () => {
+              checkBasics(form.title, form.description);
+              if (!value?.length)
+                throw Error(
+                  "Go back to Curriculum and add a lesson before publishing.",
+                );
               await read(db.rpc("publish_course", { cid: id }));
               router.replace({ pathname: "/courses/[id]", params: { id } });
             }}
@@ -265,6 +338,11 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
       {step > 1 && (
         <Action quiet label="Previous step" onPress={() => save(step - 1)} />
       )}
+      <Action
+        quiet
+        label="Save draft and exit"
+        onPress={() => save(step, true)}
+      />
     </Page>
   );
 }

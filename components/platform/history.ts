@@ -25,3 +25,9 @@ export function reminderId(owner: string, identifier: string, id: unknown) {
     ? id
     : null;
 }
+export function eventId(id: unknown) {
+  return typeof id === "string" &&
+    /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+    ? id
+    : null;
+}

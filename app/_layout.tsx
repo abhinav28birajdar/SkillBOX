@@ -1,7 +1,7 @@
 import { register } from "@/components/platform/push";
 import { openNotice } from "@/components/platform/openNotice";
 import { Erase } from "@/components/platform/Erase";
-import { reminderId } from "@/components/platform/history";
+import { reminderId, eventId } from "@/components/platform/history";
 import NetInfo from "@react-native-community/netinfo";
 import { flushNotes } from "@/components/platform/LocalNotes";
 import { OfflineLibrary, savedFiles } from "@/components/platform/Offline";
@@ -18,15 +18,28 @@ import {
 } from "expo-router";
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { configured } from "@/lib/client";
+import { db, configured, clearUnreadableSignIn } from "@/lib/client";
 import { Page, Label, Action } from "@/components/platform/ui";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ActivityIndicator, Platform, AppState } from "react-native";
 import { DisplayProvider } from "@/components/platform/DisplayProvider";
 function Root() {
-  const { user, session, loading, error, refresh, signOut, accessDenied } =
-    useAuth();
+  const {
+    user,
+    session,
+    loading,
+    error,
+    refresh,
+    signOut,
+    accessDenied,
+    restoreError,
+    retryRestore,
+  } = useAuth();
   const owner = user?.username ? user.id : undefined;
+  const [confirmReset, askReset] = useState(false);
+  useEffect(() => {
+    if (!restoreError) askReset(false);
+  }, [restoreError]);
   useEffect(() => {
     if (!owner || Platform.OS === "web") return;
     let live = true,
@@ -34,13 +47,43 @@ function Root() {
     void import("expo-notifications")
       .then((api) => {
         if (!live) return;
+        let handled: string | undefined;
+        api.setNotificationHandler({
+          handleNotification: async ({ request }) => {
+            const data = request.content.data;
+            const event = eventId(data?.event);
+            let show = !!reminderId(owner, request.identifier, data?.reminder);
+            if (event) {
+              try {
+                const result = await db
+                  .from("notifications")
+                  .select("id")
+                  .eq("recipient", owner)
+                  .eq("id", event)
+                  .eq("seen", false)
+                  .maybeSingle();
+                show = !!result.data;
+              } catch {
+                show = false;
+              }
+            }
+            return {
+              shouldShowBanner: live && show,
+              shouldShowList: live && show,
+              shouldPlaySound: false,
+              shouldSetBadge: false,
+            };
+          },
+        });
         function handle(
           response: import("expo-notifications").NotificationResponse | null,
         ) {
           if (!live || !response) return;
           const request = response.notification.request;
-          const event = request.content.data?.event;
-          if (typeof event === "string") {
+          if (handled === request.identifier) return;
+          handled = request.identifier;
+          const event = eventId(request.content.data?.event);
+          if (event) {
             api.clearLastNotificationResponse();
             void openNotice(owner!, event).catch(() => {
               if (live) router.navigate("/notifications");
@@ -69,6 +112,7 @@ function Root() {
         });
         renew();
         remove = () => {
+          api.setNotificationHandler(null);
           sub.remove();
           token.remove();
           foreground.remove();
@@ -113,16 +157,19 @@ function Root() {
   }, [owner, offline]);
   const wasOffline = useRef(false);
   useEffect(() => {
-    if (wasOffline.current && !offline && error && session) refresh();
+    if (wasOffline.current && !offline) {
+      if (restoreError) retryRestore();
+      else if (error && session) refresh();
+    }
     wasOffline.current = offline;
-  }, [offline, error, session, refresh]);
+  }, [offline, error, session, refresh, restoreError, retryRestore]);
   const segment: string = useSegments()[0] || "";
   const pathname = usePathname(),
     params = useGlobalSearchParams();
   const initial = useRef(true),
     pending = useRef<Href | null>(null);
   useEffect(() => {
-    if (loading) return;
+    if (loading || restoreError) return;
     if (initial.current && !session)
       pending.current = destination(pathname, params);
     initial.current = false;
@@ -141,7 +188,15 @@ function Root() {
       ].includes(segment)
     )
       pending.current = null;
-  }, [pathname, params, loading, session, user?.username, segment]);
+  }, [
+    pathname,
+    params,
+    loading,
+    session,
+    user?.username,
+    segment,
+    restoreError,
+  ]);
   if (!configured)
     return (
       <Page title="Service unavailable" back={false}>
@@ -149,6 +204,39 @@ function Root() {
           This installation is missing its SkillBOX connection. Contact support
           for an updated build.
         </Label>
+      </Page>
+    );
+  if (!loading && restoreError)
+    return (
+      <Page title="Couldn’t restore your session" back={false}>
+        <Label>
+          Check your connection and unlock your device, then try again. Your
+          saved sign-in has not been cleared.
+        </Label>
+        <Action label="Retry" onPress={retryRestore} />
+        {confirmReset && (
+          <Label>
+            This will remove the saved login and pending verification link from
+            this device. Your account will remain on SkillBOX.
+          </Label>
+        )}
+        <Action
+          quiet
+          label={
+            confirmReset ? "Confirm and sign in again" : "Clear saved login"
+          }
+          onPress={async () => {
+            if (!confirmReset) {
+              askReset(true);
+              return;
+            }
+            await clearUnreadableSignIn();
+            retryRestore();
+          }}
+        />
+        {confirmReset && (
+          <Action quiet label="Cancel" onPress={() => askReset(false)} />
+        )}
       </Page>
     );
   if (
@@ -171,7 +259,15 @@ function Root() {
         <Action quiet label="Sign out" onPress={signOut} />
       </Page>
     );
-  if (loading || (session && !user && !error))
+  // Keep a PKCE exchange or recovery form mounted across SIGNED_IN.
+  if (
+    loading ||
+    (session &&
+      !user &&
+      !error &&
+      segment !== "auth" &&
+      segment !== "reset-password")
+  )
     return (
       <Page title="Opening SkillBOX" back={false}>
         <ActivityIndicator accessibilityLabel="Restoring your session" />

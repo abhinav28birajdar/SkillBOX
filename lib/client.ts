@@ -2,6 +2,7 @@ import "react-native-url-polyfill/auto";
 import { createClient, processLock } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { sessionStorage } from "./sessionStorage";
 import type { Database } from "@/types/skillbox";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -11,6 +12,21 @@ export const configured = !!(
   key?.startsWith("sb_publishable_")
 );
 const native = Platform.OS !== "web";
+const vault = native ? sessionStorage(SecureStore) : undefined;
+// Preserve the Supabase default key used by previous installations.
+const storageKey =
+  url && configured
+    ? "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token"
+    : undefined;
+export async function clearUnreadableSignIn() {
+  if (!storageKey) throw Error("No account storage configured.");
+  const current = await db.auth.getSession().catch(() => null);
+  if (current?.data.session) return;
+  for (const suffix of ["-code-verifier", "-user", ""]) {
+    if (vault) await vault.removeItem(storageKey + suffix);
+    else window.localStorage.removeItem(storageKey + suffix);
+  }
+}
 function connect() {
   if (!configured || !url || !key)
     throw Error("SkillBOX is missing public backend configuration");
@@ -21,13 +37,8 @@ function connect() {
       detectSessionInUrl: false,
       persistSession: true,
       autoRefreshToken: true,
-      storage: native
-        ? {
-            getItem: SecureStore.getItemAsync,
-            setItem: SecureStore.setItemAsync,
-            removeItem: SecureStore.deleteItemAsync,
-          }
-        : undefined,
+      storageKey,
+      storage: vault,
     },
   });
 }

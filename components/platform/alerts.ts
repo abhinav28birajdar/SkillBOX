@@ -21,8 +21,12 @@ export async function clearLocal(owner: string) {
     (await scheduled(owner)).map((id) => cancelLocal(owner, id)),
   );
   for (const item of await api.getPresentedNotificationsAsync())
-    if (item.request.identifier.startsWith(prefix(owner)))
+    if (
+      item.request.identifier.startsWith(prefix(owner)) ||
+      typeof item.request.content.data?.event === "string"
+    )
       await api.dismissNotificationAsync(item.request.identifier);
+  api.clearLastNotificationResponse();
 }
 export async function scheduleLocal(owner: string, id: string, due: string) {
   if (Platform.OS === "web")

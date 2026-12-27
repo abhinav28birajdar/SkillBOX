@@ -49,6 +49,23 @@ export default function Callback() {
           <Label>
             This link is invalid, expired or opened on another device.
           </Label>
+          {!session && (
+            <>
+              <Label>
+                If you confirmed your email in a browser, try signing in. If it
+                is still unconfirmed, request another email.
+              </Label>
+              <Action
+                label="Sign in"
+                onPress={() => router.replace("/login")}
+              />
+              <Action
+                quiet
+                label="Request another confirmation"
+                onPress={() => router.replace("/verify-email")}
+              />
+            </>
+          )}
           <Action label="Return" onPress={() => router.replace("/")} />
         </>
       ) : (

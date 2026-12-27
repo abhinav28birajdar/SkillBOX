@@ -14,7 +14,7 @@ import {
   useRows,
 } from "@/components/platform/ui";
 export default function Account() {
-  const { user, signOut, refresh } = useAuth();
+  const { user, signOut, refresh, checkAccess } = useAuth();
   const [form, set] = useState(() => {
     const {
       name,
@@ -152,21 +152,40 @@ export default function Account() {
         <Panel>
           <Label title>Teach on SkillBOX</Label>
           {value?.application ? (
-            <Label>
-              {value.application.status} {value.application.reason}
-            </Label>
+            <>
+              <Label>
+                {value.application.status} {value.application.reason}
+              </Label>
+              <Action
+                quiet
+                label="Check application status"
+                onPress={async () => {
+                  await checkAccess();
+                  reload();
+                }}
+              />
+            </>
           ) : (
             <>
               <Field
                 label="Describe your teaching experience"
                 value={statement}
+                maxLength={2000}
                 onChangeText={write}
                 multiline
               />
               <Action
                 label="Apply"
                 onPress={async () => {
-                  await read(db.from("applications").insert({ statement }));
+                  if (statement.trim().length < 10)
+                    throw Error(
+                      "Describe your teaching experience in at least 10 characters.",
+                    );
+                  await read(
+                    db
+                      .from("applications")
+                      .insert({ statement: statement.trim() }),
+                  );
                   reload();
                 }}
               />

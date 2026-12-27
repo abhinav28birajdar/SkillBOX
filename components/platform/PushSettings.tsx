@@ -87,14 +87,8 @@ export function PushSettings({
                 label="Enable alerts on this device"
                 onPress={async () => {
                   await hours();
-                  await read(
-                    db
-                      .from("preferences")
-                      .upsert({ owner, push: true })
-                      .select("owner")
-                      .single(),
-                  );
                   await register(owner, true);
+                  show("Alerts enabled on this device.");
                   refresh();
                 }}
               />
@@ -113,6 +107,7 @@ export function PushSettings({
           label="Disable alerts on this device"
           onPress={async () => {
             await unlink(owner);
+            show("Alerts disabled on this device.");
             refresh();
           }}
         />

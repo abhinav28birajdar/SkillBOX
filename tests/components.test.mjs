@@ -53,6 +53,207 @@ function loadPure(name) {
   new Function("exports", outputText)(api);
   return api;
 }
+function vaultFixture() {
+  const data = new Map();
+  const { sessionStorage } = loadPure("../../lib/sessionStorage");
+  const vault = {
+    getItemAsync: async (key) => data.get(key) ?? null,
+    setItemAsync: async (key, value) => {
+      assert.ok(Buffer.byteLength(value) < 2048);
+      assert.equal(Buffer.from(value).toString(), value);
+      data.set(key, value);
+    },
+    deleteItemAsync: async (key) => {
+      data.delete(key);
+    },
+  };
+  return { vault, data, storage: sessionStorage(vault) };
+}
+test("Android push requests permission before opt-in and refuses another account's refresh", async () => {
+  const src = readFileSync("components/platform/push.ts", "utf8");
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  const store = new Map(),
+    actions = [];
+  let granted = false,
+    user = "one",
+    failProvider = false;
+  const ok = { setHeader: () => Promise.resolve({ data: true, error: null }) };
+  const db = {
+    auth: {
+      getSession: async () => ({
+        data: {
+          session: { user: { id: user }, access_token: "local-fixture" },
+        },
+      }),
+    },
+    rpc: (_, args) => {
+      actions.push(args.push_token ? "bind" : "unlink");
+      return ok;
+    },
+    from: () => ({
+      upsert: () => {
+        actions.push("opt-in");
+        return { select: () => ({ single: () => ok }) };
+      },
+    }),
+  };
+  const modules = {
+    "react-native": { Platform: { OS: "android" } },
+    "expo-constants": {
+      default: { expoConfig: { extra: { androidPushConfigured: true } } },
+    },
+    "expo-crypto": { randomUUID: () => "local-installation" },
+    "expo-secure-store": {
+      getItemAsync: async (k) => store.get(k) ?? null,
+      setItemAsync: async (k, v) => store.set(k, v),
+      deleteItemAsync: async (k) => store.delete(k),
+    },
+    "@/lib/client": { db, read: async (r) => (await r).data },
+    "expo-notifications": {
+      AndroidImportance: { DEFAULT: 3 },
+      setNotificationChannelAsync: async () => {},
+      getPermissionsAsync: async () => ({ granted, canAskAgain: false }),
+      getExpoPushTokenAsync: async () => {
+        if (failProvider) throw Error("provider offline");
+        return { data: "fixture" };
+      },
+    },
+  };
+  const api = {};
+  new Function("exports", "require", "process", outputText)(
+    api,
+    (name) => modules[name],
+    { env: { EXPO_PUBLIC_EAS_PROJECT_ID: "local" } },
+  );
+  await assert.rejects(api.register("one", true), /Allow SkillBOX/);
+  granted = true;
+  failProvider = true;
+  await assert.rejects(api.register("one", true), /provider offline/);
+  assert.deepEqual(actions, []);
+  failProvider = false;
+  await api.register("one", true);
+  assert.deepEqual(actions, ["opt-in", "bind"]);
+  assert.equal(await api.registered("one"), true);
+  user = "two";
+  await assert.rejects(api.register("one"), /Account changed/);
+  await api.register("two");
+  assert.deepEqual(actions, ["opt-in", "bind"]);
+  user = "one";
+  await Promise.all([api.register("one"), api.unlink("one")]);
+  assert.equal(await api.registered("one"), false);
+  assert.equal(actions.at(-1), "unlink");
+});
+test("native session migration, interrupted rotation, concurrency and recovery", async () => {
+  const { storage, vault, data } = vaultFixture();
+  data.set("session", "old");
+  assert.equal(await storage.getItem("session"), "old");
+  const value = "a".repeat(511) + "🌱".repeat(1850) + "学习".repeat(550);
+  await storage.setItem("session", value);
+  assert.equal(await storage.getItem("session"), value);
+  const set = vault.setItemAsync;
+  vault.setItemAsync = async (key, v) => {
+    if (key.endsWith(".1.2")) throw Error("interrupted");
+    await set(key, v);
+  };
+  await assert.rejects(storage.setItem("session", value + "2"), /interrupted/);
+  assert.equal(await storage.getItem("session"), value);
+  assert.ok(![...data.keys()].some((key) => key.startsWith("session.part.1.")));
+  vault.setItemAsync = set;
+  const writes = [
+    storage.setItem("session", value + "3"),
+    storage.getItem("session"),
+    storage.removeItem("session"),
+    storage.getItem("session"),
+  ];
+  assert.deepEqual(await Promise.all(writes), [
+    undefined,
+    value + "3",
+    undefined,
+    null,
+  ]);
+  assert.equal(data.size, 0);
+  await storage.setItem("session", value);
+  data.delete("session.part.0.1");
+  await assert.rejects(storage.getItem("session"), /incomplete/);
+  data.set("session", "skillbox.parts.v1:invalid");
+  await assert.rejects(storage.getItem("session"), /saved sign-in/);
+  await storage.removeItem("session");
+  assert.equal(data.size, 0);
+});
+test("Supabase Auth restores a large account on cold launch and clears it on logout with a local transport", async () => {
+  const { AuthClient, processLock } = await import("@supabase/supabase-js");
+  const { storage, data } = vaultFixture();
+  const actor = {
+    id: "local-learner",
+    user_metadata: { bio: "课程".repeat(1500) },
+  };
+  let calls = 0;
+  function client() {
+    return new AuthClient({
+      url: "https://example.invalid/auth/v1",
+      storage,
+      storageKey: "local-session",
+      autoRefreshToken: false,
+      persistSession: true,
+      detectSessionInUrl: false,
+      lock: processLock,
+      fetch: async (url) => {
+        calls++;
+        if (String(url).includes("/logout"))
+          return new Response(null, { status: 204 });
+        assert.match(String(url), /\/token\?grant_type=password/);
+        return Response.json({
+          user: actor,
+          expires_in: 3600,
+          access_token: "local-access",
+          refresh_token: "local-refresh",
+          token_type: "bearer",
+        });
+      },
+    });
+  }
+  const first = client();
+  const login = await first.signInWithPassword({
+    email: "learner@example.invalid",
+    password: "local-fixture",
+  });
+  assert.equal(login.error, null);
+  assert.ok(data.size > 2);
+  const reopened = client();
+  const restored = await reopened.getSession();
+  assert.deepEqual(restored.data.session.user, actor);
+  assert.equal(calls, 1);
+  assert.equal((await reopened.signOut({ scope: "local" })).error, null);
+  assert.equal((await client().getSession()).data.session, null);
+  assert.equal(data.size, 0);
+});
+test("course publishing and learner start or resume use the current curriculum", () => {
+  const { checkBasics, checkLesson, nextLesson } = loadPure("curriculum");
+  assert.throws(() => checkBasics(" a ", "Course"), /title/);
+  assert.throws(() => checkBasics("Teaching", " "), /Describe/);
+  assert.throws(() => checkLesson(" ", "A", "B", "article", ""), /module/);
+  assert.throws(() => checkLesson("1", "A", "B", "video", ""), /MP4/);
+  assert.throws(() => checkLesson("1", "A", "B", "document", ""), /PDF/);
+  checkLesson("1", "A", "B", "video", "course/file");
+  const lessons = [{ id: "1" }, { id: "2" }];
+  const progress = [{ lesson: "3", completed: true }];
+  assert.deepEqual(nextLesson(lessons, progress), {
+    id: "1",
+    label: "Start course",
+  });
+  progress.push({ lesson: "1", completed: true });
+  assert.deepEqual(nextLesson(lessons, progress), {
+    id: "2",
+    label: "Resume course",
+  });
+  progress.push({ lesson: "2", completed: true });
+  assert.equal(nextLesson(lessons, progress), null);
+});
 test("restore only local signed-in destinations with valid identifiers", () => {
   const { destination } = loadPure("destination");
   const id = "01234567-1234-1234-1234-123456789abc";

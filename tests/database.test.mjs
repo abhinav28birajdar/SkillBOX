@@ -74,6 +74,13 @@ create publication supabase_realtime;
   await login(admin);
   await sql("select moderate($1,'approved','Verified credentials')", teacher);
   await login(teacher);
+  assert.deepEqual(await sql("select role from profiles where id=auth.uid()"), [
+    { role: "teacher" },
+  ]);
+  assert.deepEqual(
+    await sql("select status from applications where student=auth.uid()"),
+    [{ status: "approved" }],
+  );
   const { id: cid } = await one(
     "insert into courses(title) values('Algebra') returning id",
   );
@@ -81,6 +88,13 @@ create publication supabase_realtime;
   assert.equal((await sql("select * from courses")).length, 0);
   await assert.rejects(sql("select enroll($1)", cid), /unavailable/);
   await login(teacher);
+  assert.deepEqual(
+    await sql(
+      "select title,step,status from courses where teacher=auth.uid() and id=$1",
+      cid,
+    ),
+    [{ title: "Algebra", step: 1, status: "draft" }],
+  );
   await assert.rejects(sql("select publish_course($1)", cid), /curriculum/);
   await sql(
     "update courses set description='Learn linear algebra' where id=$1",
@@ -107,8 +121,37 @@ create publication supabase_realtime;
   assert.equal((await sql("select * from storage.objects")).length, 0);
   await assert.rejects(sql("select publish_course($1)", cid), /curriculum/);
   await login(student);
+  assert.deepEqual(
+    await sql("select id from courses where status='published'"),
+    [{ id: cid }],
+  );
+  assert.deepEqual(
+    await sql("select id from lessons where course=$1", cid),
+    [],
+  );
   for (let n = 0; n < 2; n++) await sql("select enroll($1)", cid);
   assert.equal((await sql("select * from enrollments")).length, 1);
+  assert.deepEqual(
+    await sql(
+      "select id from courses join enrollments on course=id where student=auth.uid()",
+    ),
+    [{ id: cid }],
+  );
+  assert.deepEqual(
+    await sql("select id from lessons where course=$1 order by position", cid),
+    [{ id: article }, { id: quiz }, { id: task }],
+  );
+  await login(teacher);
+  assert.deepEqual(
+    await sql("select student from enrollments where course=$1", cid),
+    [{ student }],
+  );
+  await login(other);
+  assert.deepEqual(
+    await sql("select student from enrollments where course=$1", cid),
+    [],
+  );
+  await login(student);
   assert.equal((await sql("select * from storage.objects")).length, 0);
   await sql("select checkpoint($1,42,0,true)", article);
   await assert.rejects(

@@ -1,11 +1,9 @@
 import { router } from "expo-router";
 import { db, read } from "@/lib/client";
-export async function openNotice(owner: string, id: unknown) {
-  if (
-    typeof id !== "string" ||
-    !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
-  )
-    return;
+import { eventId } from "./history";
+export async function openNotice(owner: string, input: unknown) {
+  const id = eventId(input);
+  if (!id) return;
   const notice = await read(
     db
       .from("notifications")

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
+import { nextLesson } from "@/components/platform/curriculum";
 import { db, read } from "@/lib/client";
 import {
   Page,
@@ -44,6 +45,7 @@ export default function Detail() {
       progress,
       own: course.teacher === user!.id,
       enrolled: roster.some((e) => e.student === user!.id),
+      next: nextLesson(lessons, progress),
     };
   }, id);
   return (
@@ -115,26 +117,46 @@ export default function Detail() {
             {v.own ? (
               <Label>{v.roster.length} learners</Label>
             ) : v.enrolled ? (
-              <Action
-                label="Ask the instructor"
-                onPress={async () => {
-                  const threadId = await read(
-                    db.rpc("contact_teacher", { cid: id }),
-                  );
-                  router.push({
-                    pathname: "/messages/[threadId]",
-                    params: { threadId },
-                  });
-                }}
-              />
-            ) : (
+              <>
+                {v.next ? (
+                  <Action
+                    label={v.next.label}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/lessons/[id]/video",
+                        params: { id: v.next!.id },
+                      })
+                    }
+                  />
+                ) : (
+                  !!v.lessons.length && (
+                    <Label>
+                      All lessons completed. Choose a lesson below to review it.
+                    </Label>
+                  )
+                )}
+                <Action
+                  quiet
+                  label="Ask the instructor"
+                  onPress={async () => {
+                    const threadId = await read(
+                      db.rpc("contact_teacher", { cid: id }),
+                    );
+                    router.push({
+                      pathname: "/messages/[threadId]",
+                      params: { threadId },
+                    });
+                  }}
+                />
+              </>
+            ) : v.course.status === "published" ? (
               <Action
                 label="Enroll for free"
                 onPress={() =>
                   router.push({ pathname: "/payment", params: { course: id } })
                 }
               />
-            )}
+            ) : null}
             <Action
               quiet
               label={
