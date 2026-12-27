@@ -1,20 +1,70 @@
-import { useRef, useEffect } from "react";
+import NetInfo from "@react-native-community/netinfo";
+import { OfflineLibrary } from "@/components/platform/Offline";
+import { useRef, useEffect, useState } from "react";
 import { destination } from "@/components/platform/destination";
 import {
   Stack,
+  router,
   useSegments,
   Redirect,
   usePathname,
   useGlobalSearchParams,
   type Href,
 } from "expo-router";
+
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { configured } from "@/lib/client";
 import { Page, Label, Action } from "@/components/platform/ui";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
-import { ActivityIndicator } from "react-native";
+import { ActivityIndicator, Platform } from "react-native";
+import { DisplayProvider } from "@/components/platform/DisplayProvider";
 function Root() {
   const { user, session, loading, error, refresh, signOut } = useAuth();
+  const owner = user?.username ? user.id : undefined;
+  useEffect(() => {
+    if (!owner || Platform.OS === "web") return;
+    let live = true,
+      remove: (() => void) | undefined;
+    void import("expo-notifications")
+      .then((api) => {
+        if (!live) return;
+        function handle(
+          response: import("expo-notifications").NotificationResponse | null,
+        ) {
+          if (!live || !response) return;
+          const request = response.notification.request;
+          const id = request.content.data?.reminder;
+          if (
+            typeof id !== "string" ||
+            request.identifier !== "study-" + owner + "-" + id
+          )
+            return;
+          api.clearLastNotificationResponse();
+          router.push("/notifications");
+        }
+        const sub = api.addNotificationResponseReceivedListener(handle);
+        remove = () => sub.remove();
+        handle(api.getLastNotificationResponse());
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      remove?.();
+    };
+  }, [owner]);
+  const [offline, change] = useState(false);
+  useEffect(
+    () =>
+      NetInfo.addEventListener((n) =>
+        change(n.isConnected === false || n.isInternetReachable === false),
+      ),
+    [],
+  );
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (wasOffline.current && !offline && error && session) refresh();
+    wasOffline.current = offline;
+  }, [offline, error, session, refresh]);
   const segment: string = useSegments()[0] || "";
   const pathname = usePathname(),
     params = useGlobalSearchParams();
@@ -48,6 +98,25 @@ function Root() {
           This installation is missing its SkillBOX connection. Contact support
           for an updated build.
         </Label>
+      </Page>
+    );
+  if (
+    !loading &&
+    session &&
+    !user &&
+    offline &&
+    Platform.OS !== "web" &&
+    (session.expires_at || 0) * 1000 > Date.now()
+  )
+    return (
+      <Page title="Offline library" back={false}>
+        <Label>Only saved videos are available until you reconnect.</Label>
+        <OfflineLibrary
+          owner={session.user.id}
+          until={session.expires_at! * 1000}
+        />
+        <Action label="Retry" onPress={refresh} />
+        <Action quiet label="Sign out" onPress={signOut} />
       </Page>
     );
   if (loading || (session && !user && !error))
@@ -95,9 +164,11 @@ function Root() {
 export default function Layout() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <Root />
-      </AuthProvider>
+      <DisplayProvider>
+        <AuthProvider>
+          <Root />
+        </AuthProvider>
+      </DisplayProvider>
     </ErrorBoundary>
   );
 }

@@ -36,3 +36,9 @@ Host the single-page web export with a fallback to index.html. After all gates p
 ## Protected manual builds
 
 Before dispatch, restrict the GitHub production environment to master and require a trusted reviewer. Set EXPO_OWNER, EXPO_PUBLIC_EAS_PROJECT_ID, EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY as environment variables and EXPO_TOKEN as a secret. Configure the matching owner and public values on EAS. After review and merge, run Approved SkillBOX distribution build once per desired profile with the complete master SHA and approved version. It checks the verification job, builds with remote credentials and waits for EAS. This workflow has only been parsed locally. It cannot publish releases. Keep publishing manual until signing, installation, real-account testing and checksum verification are complete.
+
+## Sign-in and offline playback
+
+Google and Apple sign-in controls use the public Auth provider configuration. Both were disabled during the hosted check. Enable each only after configuring its consent page, client credentials and Supabase callback with the provider. Verify first login, existing email linking, denial, cold start and sign-out on each target. Signup and recovery email state is held in memory. A restarted flow may require entering the email address again.
+
+Downloaded video playback is restricted to the account folder and cache lifetime. The offline fallback also requires an unexpired local session. Exercise airplane mode, expiry, account change and competing online playback on actual devices. A revision conflict preserves the local position until the learner chooses to use the cloud save. Theme, text and contrast preferences are device-wide.

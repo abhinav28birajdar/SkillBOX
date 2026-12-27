@@ -139,3 +139,4 @@ auth/callback.tsx|session|direct or tab|new route|Supabase|high|kept or integrat
 messages/[threadId].tsx|session|direct or tab|new route|Supabase|high|kept or integrated, UI untested|UI pending
 signin.tsx|guest|direct|alias|Auth|high|/login|pending
 verify/[id].tsx|public|certificate link|issue date and course or revocation|verify_certificate|high|new|unknown ID returned null via hosted API, UI pending
+settings/appearance.tsx|session|account preferences|device display controls|AsyncStorage|low|new|preference parser and palette unit tests, device QA pending

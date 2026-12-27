@@ -13,7 +13,9 @@ import { purge } from "@/components/platform/cache";
 import { db, configured, read } from "@/lib/client";
 import type { Row } from "@/types/skillbox";
 
+import { externalLogin } from "@/components/platform/signin";
 function useAccount() {
+  const [pendingEmail, rememberEmail] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Row<"profiles"> | null>(null);
   const [loading, setLoading] = useState(configured);
@@ -23,6 +25,7 @@ function useAccount() {
   useEffect(() => {
     if (!configured) return;
     const { data } = db.auth.onAuthStateChange((_, next) => {
+      if (next || _ === "SIGNED_OUT") rememberEmail("");
       setSession(next);
       setLoading(false);
     });
@@ -50,9 +53,15 @@ function useAccount() {
     setError("");
     setProfile(null);
     if (id)
-      read(db.from("profiles").select("*").eq("id", id).single())
+      read(db.from("profiles").select("*").eq("id", id).maybeSingle())
         .then((row) => {
-          if (live) setProfile(row);
+          if (!live) return;
+          if (!row || row.suspended) {
+            void Promise.allSettled([purge(id), clearLocal(id)]);
+            setError("Account access is unavailable. Contact support.");
+            return;
+          }
+          setProfile(row);
         })
         .catch(() => {
           if (live)
@@ -89,7 +98,9 @@ function useAccount() {
       const { error } = await db.auth.signInWithPassword({ email, password });
       return { error: error?.message };
     },
-    signInWithGoogle: async () => ({ error: "Google is unavailable" }),
+    pendingEmail,
+    rememberEmail,
+    signInWithGoogle: () => externalLogin("google"),
     updateProfile: async ({ skills }: { skills: string[] }) => {
       if (!id) return { error: "Sign in first" };
       const { error } = await db

@@ -15,22 +15,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { db } from "@/lib/client";
+import { useDisplay } from "./DisplayProvider";
+import { palette } from "./display";
 export function usePalette() {
-  return useColorScheme() === "dark"
-    ? {
-        paper: "#101225",
-        ink: "#fafaff",
-        card: "#20243c",
-        accent: "#aaaaff",
-        muted: "#bcc3dc",
-      }
-    : {
-        paper: "#f5f6fc",
-        ink: "#151836",
-        card: "#ffffff",
-        accent: "#4843cd",
-        muted: "#535978",
-      };
+  return palette(useDisplay().display, useColorScheme());
 }
 export function Label({
   children,
@@ -47,8 +35,8 @@ export function Label({
       selectable
       style={{
         color: muted ? c.muted : c.ink,
-        fontSize: title ? 23 : 16,
-        lineHeight: title ? 30 : 24,
+        fontSize: (title ? 23 : 16) * c.scale,
+        lineHeight: (title ? 30 : 24) * c.scale,
         fontWeight: title ? "700" : "400",
       }}
     >
@@ -85,7 +73,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           borderColor: c.muted,
           color: c.ink,
           minHeight: 52,
-          fontSize: 17,
+          fontSize: 17 * c.scale,
         }}
         {...props}
       />
@@ -97,11 +85,13 @@ export function Action({
   onPress,
   quiet = false,
   disabled = false,
+  selected,
 }: {
   label: string;
   onPress: () => unknown;
   quiet?: boolean;
   disabled?: boolean;
+  selected?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -111,6 +101,8 @@ export function Action({
     <View>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ busy, disabled: busy || disabled, selected }}
         disabled={busy || disabled}
         style={({ pressed }) => ({
           opacity: disabled || pressed ? 0.55 : 1,
@@ -141,12 +133,12 @@ export function Action({
         }}
       >
         {busy ? (
-          <ActivityIndicator />
+          <ActivityIndicator color={quiet ? c.accent : "#fff"} />
         ) : (
           <Text
             style={{
               fontWeight: "700",
-              fontSize: 16,
+              fontSize: 16 * c.scale,
               color: quiet ? c.accent : "#fff",
             }}
           >
@@ -214,7 +206,7 @@ export function Page({
           </View>
           <Text
             accessibilityRole="header"
-            style={{ fontSize: 32, fontWeight: "800", color: c.ink }}
+            style={{ fontSize: 32 * c.scale, fontWeight: "800", color: c.ink }}
           >
             {title}
           </Text>

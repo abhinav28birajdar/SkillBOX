@@ -1,21 +1,18 @@
 import * as fs from "expo-file-system/legacy";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { useVideoPlayer, VideoView } from "expo-video";
+import {
+  OfflineSync,
+  Playback,
+  removeVideo,
+  savedFiles,
+  seedPosition,
+} from "@/components/platform/Offline";
+import NetInfo from "@react-native-community/netinfo";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
 import { Action, Page, Label, Panel, useRows } from "@/components/platform/ui";
 import { folder, tasks } from "@/components/platform/cache";
-function Playback({ path }: { path: string }) {
-  const player = useVideoPlayer(path);
-  return (
-    <VideoView
-      player={player}
-      nativeControls
-      style={{ width: "100%", aspectRatio: 16 }}
-    />
-  );
-}
 function Save({
   lesson,
   owner,
@@ -81,6 +78,8 @@ function Save({
                 .single(),
             );
             if (task !== tasks.get(path)) return;
+            await seedPosition(owner, lesson.id);
+            if (task !== tasks.get(path)) return;
             await fs.moveAsync({
               from: path,
               to: folder(owner) + lesson.id + ".mp4",
@@ -114,27 +113,11 @@ function Save({
 }
 export default function Downloads() {
   const owner = useAuth().user!.id,
-    dir = folder(owner),
     [play, open] = useState("");
-  const local = useRows(async () => {
-    if (!fs.cacheDirectory || Platform.OS === "web") return [];
-    if (!(await fs.getInfoAsync(dir)).exists) return [];
-    const saved = [];
-    for (const file of await fs.readDirectoryAsync(dir)) {
-      const path = dir + file;
-      if (!/^[0-9a-f-]{36}\.mp4$/.test(file)) {
-        if (!tasks.has(path)) await fs.deleteAsync(path, { idempotent: true });
-        continue;
-      }
-      const info = await fs.getInfoAsync(path);
-      if (!info.exists) continue;
-      const expiry = info.modificationTime * 1000 + 86400000;
-      if (!(expiry > Date.now()))
-        await fs.deleteAsync(path, { idempotent: true });
-      else saved.push({ id: file.slice(0, -4), path, size: info.size, expiry });
-    }
-    return saved;
-  }, owner);
+  const local = useRows(
+    async () => (Platform.OS === "web" ? [] : savedFiles(owner)),
+    owner,
+  );
   const allowed = useRows(
     async () => {
       if (Platform.OS === "web") return [];
@@ -160,6 +143,18 @@ export default function Downloads() {
   );
   const reload = local.refresh,
     validate = allowed.refresh;
+  const [connected, connect] = useState(false);
+  useEffect(
+    () =>
+      NetInfo.addEventListener((n) => {
+        const online =
+          n.isConnected === true && n.isInternetReachable !== false;
+        connect(online);
+        if (online) validate();
+      }),
+    [validate],
+  );
+
   useEffect(() => {
     const tick = setInterval(() => {
       reload();
@@ -171,11 +166,10 @@ export default function Downloads() {
     if (!local.value || !allowed.value) return;
     for (const row of local.value)
       if (!allowed.value.some((l) => l.id === row.id))
-        void fs
-          .deleteAsync(row.path, { idempotent: true })
+        void removeVideo(owner, row.id)
           .then(reload)
           .catch(() => undefined);
-  }, [local.value, allowed.value, reload]);
+  }, [local.value, allowed.value, reload, owner]);
   if (Platform.OS === "web")
     return (
       <Page title="Downloads">
@@ -189,19 +183,33 @@ export default function Downloads() {
     <Page title="Downloads">
       <Label>
         Instructor-approved videos expire after 24 hours or when you sign out.
-        Keep this session open for offline playback.
+        Close the player to sync your saved position when connected.
       </Label>
       {local.status}
       {local.value?.map((r) => {
         const lesson = allowed.value?.find((l) => l.id === r.id);
         if ((allowed.value && !lesson) || r.expiry <= Date.now()) return null;
+        if (connected && !allowed.value)
+          return (
+            <Panel key={r.path}>
+              <Label>Checking video access…</Label>
+            </Panel>
+          );
         return (
           <Panel key={r.path}>
             <Label title>{lesson?.title || "Video " + r.id.slice(0, 8)}</Label>
             <Label>
               {r.size} bytes · expires {new Date(r.expiry).toLocaleString()}
             </Label>
-            {r.path === play && <Playback path={r.path} />}
+            {r.path === play ? (
+              <Playback owner={owner} id={r.id} path={r.path} />
+            ) : (
+              <OfflineSync
+                online={connected && !!lesson}
+                owner={owner}
+                id={r.id}
+              />
+            )}
             <Action
               label={play === r.path ? "Close" : "Play"}
               onPress={() => open(play === r.path ? "" : r.path)}
@@ -211,7 +219,7 @@ export default function Downloads() {
               label="Delete"
               onPress={async () => {
                 open("");
-                await fs.deleteAsync(r.path, { idempotent: true });
+                await removeVideo(owner, r.id);
                 reload();
               }}
             />

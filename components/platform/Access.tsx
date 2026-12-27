@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Platform } from "react-native";
+import { callback, providers, externalLogin } from "./signin";
+import type { Provider } from "./provider";
+import { useAuth } from "@/context/AuthContext";
 import { Action, Label, Page, Panel, Field } from "./ui";
 import { db } from "@/lib/client";
-const callback = () =>
-  Platform.OS === "web"
-    ? window.location.origin + "/auth/callback"
-    : "skillbox://auth/callback";
+
 const titles = {
   login: "Welcome back",
   signup: "Create your account",
@@ -21,11 +20,20 @@ export function Access({
   mode: keyof typeof titles;
   recovery?: { token: string; until: number };
 }) {
-  const { address: raw, intent } = useLocalSearchParams<{
-    address?: string;
-    intent?: string;
-  }>();
-  const address = typeof raw === "string" ? raw : "";
+  const { intent } = useLocalSearchParams<{ intent?: string }>();
+  const { pendingEmail, rememberEmail } = useAuth();
+  const address = mode === "verify" || mode === "reset" ? pendingEmail : "";
+  const [methods, show] = useState<Provider[]>([]);
+  useEffect(() => {
+    if (mode !== "login" && mode !== "signup") return;
+    const task = new AbortController();
+    void providers(task.signal)
+      .then((list) => {
+        if (!task.signal.aborted) show(list);
+      })
+      .catch(() => undefined);
+    return () => task.abort();
+  }, [mode]);
   const [email, setEmail] = useState(address || ""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -91,7 +99,8 @@ export function Access({
         redirectTo: callback(),
       });
       if (error) throw error;
-      router.push({ pathname: "/reset-password", params: { address: addr } });
+      rememberEmail(addr);
+      router.push("/reset-password");
       return;
     }
     if (mode === "signup" && password.length < 8)
@@ -105,9 +114,10 @@ export function Access({
           })
         : await db.auth.signInWithPassword({ email: addr, password });
     if (error) throw error;
-    if (mode === "signup")
-      router.push({ pathname: "/verify-email", params: { address: addr } });
-    else router.replace("/");
+    if (mode === "signup") {
+      rememberEmail(addr);
+      router.push("/verify-email");
+    } else router.replace("/");
   }
   return (
     <Page title={titles[mode]}>
@@ -166,6 +176,18 @@ export function Access({
           }
           onPress={submit}
         />
+        {methods.map((method) => (
+          <Action
+            key={method}
+            quiet
+            label={
+              method === "google"
+                ? "Continue with Google"
+                : "Continue with Apple"
+            }
+            onPress={() => externalLogin(method)}
+          />
+        ))}
         {mode === "login" && (
           <Action
             quiet

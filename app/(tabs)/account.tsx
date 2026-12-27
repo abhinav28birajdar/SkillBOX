@@ -200,6 +200,11 @@ export default function Account() {
         <Label title>Preferences</Label>
         <Action
           quiet
+          label="Appearance and accessibility"
+          onPress={() => router.push("/settings/appearance")}
+        />
+        <Action
+          quiet
           label="Privacy"
           onPress={() => router.push("/settings/privacy")}
         />

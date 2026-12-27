@@ -1,14 +1,10 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { db } from "@/lib/client";
+import { exchangeOnce } from "@/components/platform/signin";
 import { useAuth } from "@/context/AuthContext";
 import { Page, Label, Action } from "@/components/platform/ui";
 import { Access } from "@/components/platform/Access";
 
-const pending = new Map<
-  string,
-  ReturnType<typeof db.auth.exchangeCodeForSession>
->();
 export default function Callback() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { session } = useAuth();
@@ -19,8 +15,9 @@ export default function Callback() {
       setFailed(true);
       return;
     }
-    const exchange = pending.get(code) ?? db.auth.exchangeCodeForSession(code);
-    pending.set(code, exchange);
+    setFailed(false);
+    setRecovery(undefined);
+    const exchange = exchangeOnce(code);
     let live = true;
     exchange
       .then(({ data, error }) => {
@@ -38,8 +35,7 @@ export default function Callback() {
       })
       .catch(() => {
         if (live) setFailed(true);
-      })
-      .finally(() => pending.delete(code));
+      });
     return () => {
       live = false;
     };

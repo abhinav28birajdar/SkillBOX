@@ -95,3 +95,68 @@ test("catalog escapes pattern operators and limits personal history", () => {
     8,
   );
 });
+test("playback retries preserve other devices and reject invalid or expired metadata", () => {
+  const { reconcile, validPosition, availableOffline } = loadPure("resume");
+  const p = { revision: 2, pending: true, seconds: 40 };
+  assert.equal(reconcile(p, { revision: 2, seconds: 30 }), "save");
+  assert.equal(reconcile(p, { revision: 3, seconds: 40 }), "acknowledged");
+  assert.equal(reconcile(p, { revision: 3, seconds: 72 }), "conflict");
+  assert.equal(reconcile(p, { revision: 4, seconds: 40 }), "conflict");
+  assert.equal(
+    reconcile({ ...p, pending: false }, { revision: 4, seconds: 20 }),
+    "server",
+  );
+  assert.equal(validPosition(p), true);
+  for (const value of [
+    null,
+    { ...p, seconds: -1 },
+    { ...p, revision: 1.5 },
+    { ...p, seconds: Infinity },
+  ])
+    assert.equal(validPosition(value), false);
+  assert.equal(availableOffline(0, 86399999), true);
+  assert.equal(availableOffline(0, 86400000), false);
+  assert.equal(availableOffline(500, 100), false);
+});
+test("provider controls require explicit enablement and a single valid callback code", () => {
+  const { enabledProviders, oauthCode } = loadPure("provider");
+  assert.deepEqual(
+    enabledProviders({ external: { google: "true", apple: false } }),
+    [],
+  );
+  assert.deepEqual(
+    enabledProviders({ external: { google: true, apple: true, phone: true } }),
+    ["google", "apple"],
+  );
+  assert.equal(oauthCode("skillbox://auth/callback?code=valid"), "valid");
+  for (const url of [
+    "https://auth/callback?code=bad",
+    "skillbox://other/callback?code=bad",
+    "skillbox://auth/callback?code=x&code=y",
+    "skillbox://auth/callback?error=denied",
+    "skillbox://auth/callback?code=x#token",
+  ])
+    assert.throws(() => oauthCode(url));
+});
+test("device appearance falls back safely and honors explicit accessibility settings", () => {
+  const { palette, parseDisplay } = loadPure("display");
+  for (const input of [
+    "{",
+    "null",
+    null,
+    '{"theme":"blue","large":"false","contrast":1}',
+  ])
+    assert.deepEqual(parseDisplay(input), {
+      theme: "system",
+      large: false,
+      contrast: false,
+    });
+  assert.equal(palette(parseDisplay(null), "dark").dark, true);
+  const c = palette(
+    parseDisplay('{"theme":"light","large":true,"contrast":true}'),
+    "dark",
+  );
+  assert.equal(c.scale, 1.25);
+  assert.equal(c.ink, "#000000");
+  assert.equal(c.dark, false);
+});
