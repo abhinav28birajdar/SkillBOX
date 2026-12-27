@@ -3,6 +3,9 @@ const app = require("../app.json").expo,
   pkg = require("../package.json"),
   profiles = require("../eas.json").build;
 assert.equal(app.version, pkg.version);
+assert.equal(app.owner, "abhinav28birajdar");
+assert.equal(app.slug, "skillbox-app");
+assert.equal(app.extra.eas.projectId, "54cfec84-afb1-4821-81f9-7e06d0c4b3ee");
 assert.equal(app.android.package, "com.skillbox.app");
 assert.equal(app.ios.bundleIdentifier, app.android.package);
 assert.equal(app.scheme, "skillbox");

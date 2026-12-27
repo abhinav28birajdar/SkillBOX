@@ -8,8 +8,8 @@ export default function About() {
         <Label title>SkillBOX {Constants.expoConfig?.version}</Label>
         <Label>Copyright © 2026 SkillBox. All rights reserved.</Label>
         <Label>
-          Integration build. Email, distribution and device verification are
-          pending.
+          Visit Support to ask a question or report a problem. To request
+          account deletion, open your privacy settings.
         </Label>
         <Policies />
       </Panel>

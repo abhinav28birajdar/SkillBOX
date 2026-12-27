@@ -1,5 +1,8 @@
 const env = process.env;
+const { expo } = require("../app.json");
 if (
+  env.EXPO_OWNER !== expo.owner ||
+  env.EXPO_PUBLIC_EAS_PROJECT_ID !== expo.extra.eas.projectId ||
   env.EXPO_PUBLIC_SUPABASE_URL !== "https://stvxrheakkrnytwpdpht.supabase.co" ||
   !/^sb_publishable_[\w-]{20,}$/.test(
     env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",

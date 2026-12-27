@@ -71,8 +71,12 @@
         }
       ],
       "expo-notifications",
-
-      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-video",
       "expo-web-browser"
     ],
@@ -81,6 +85,13 @@
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "54cfec84-afb1-4821-81f9-7e06d0c4b3ee"
+      }
+    },
+    "owner": "abhinav28birajdar"
   }
 }
