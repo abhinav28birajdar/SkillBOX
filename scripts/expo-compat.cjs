@@ -17,3 +17,31 @@ for(const base of ["node_modules/metro","node_modules/@expo/metro/node_modules/m
 for(const name of ["getPathFromState","getPathFromState-forks"]){
  adapt("node_modules/expo-router/build/fork/"+name+".js",'const queryString = __importStar(require("query-string"));','const queryString = require("query-string").default;')
 }
+// tar 8 consumes an async iterable and returns a promise. Keep Expo's
+// checksum over the compressed input and its template path rewrites.
+adapt(
+ path.join(path.dirname(require.resolve("@expo/cli/package.json")), "build/src/utils/npm.js"),
+ `    const transformStream = new (_stream()).PassThrough();
+    transformStream.on('data', (chunk)=>{
+        hash.update(chunk);
+    });
+    await pipeline(stream, transformStream, (0, _tar().extract)({
+        cwd,
+        filter,
+        onentry: (0, _createFileTransform.createEntryResolver)(name),
+        strip: strip ?? 1
+    }, fileList));`,
+ `    async function* chunks() {
+        for await (const chunk of stream) {
+            hash.update(chunk);
+            yield chunk;
+        }
+    }
+    await (0, _tar().extract)({
+        input: chunks(),
+        cwd,
+        filter,
+        onEntry: (0, _createFileTransform.createEntryResolver)(name),
+        strip: strip ?? 1
+    }, fileList);`
+);

@@ -1,1 +1,37 @@
-{"cli":{"appVersionSource":"remote"},"build":{"development":{"developmentClient":true,"distribution":"internal"},"preview":{"distribution":"internal"},"release-apk":{"environment":"production","autoIncrement":true,"android":{"buildType":"apk"}},"production":{"environment":"production","autoIncrement":true,"android":{"buildType":"app-bundle"}},"ios-distribution":{"extends":"production","distribution":"store","ios":{"simulator":false}}}}
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "release-apk": {
+      "environment": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "node": "22.24.0"
+    },
+    "production": {
+      "environment": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "node": "22.24.0"
+    },
+    "ios-distribution": {
+      "extends": "production",
+      "distribution": "store",
+      "ios": {
+        "simulator": false
+      }
+    }
+  }
+}

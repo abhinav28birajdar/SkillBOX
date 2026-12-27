@@ -48,3 +48,8 @@ jobs:
       - name: Compile bundle signature verifier
         run: javac -d "$RUNNER_TEMP" scripts/VerifyBundle.java
       - run: npm audit --omit=dev --audit-level=high
+      - name: Generate the Android project from the Expo template
+        run: |
+          npx expo prebuild --platform android --no-install
+          test -s android/app/src/main/java/com/skillbox/app/MainActivity.kt
+          test -s android/app/src/main/AndroidManifest.xml
