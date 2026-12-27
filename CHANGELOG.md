@@ -2,7 +2,11 @@
 
 Added a clean Supabase schema, shared authentication, course and assessment workflows, instructor review, private messages, reservations, local policy tests and EAS profiles. See docs/AUDIT.md for limitations.
 
-# SkillBox Production Transformation - Change Log
+Added course lifecycle controls, private attachments, quiz drafts, class reminders, guest web checks, offline playback reconciliation, provider-aware sign-in, accessibility settings and Android artifact inspection. These changes are under verification.
+
+# Historical SkillBox changelog
+
+The following older release claims are unverified for this branch.
 
 ## 📋 Executive Summary
 

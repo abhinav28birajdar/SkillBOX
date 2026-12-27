@@ -160,3 +160,32 @@ test("device appearance falls back safely and honors explicit accessibility sett
   assert.equal(c.ink, "#000000");
   assert.equal(c.dark, false);
 });
+test("release evidence rejects a debug flag, wrong signer, version, or missing offline bundle", () => {
+  const { inspectApk } = require("../scripts/verify-android.cjs");
+  const { version, android } = require("../app.json").expo;
+  const pin = "a".repeat(64);
+  const args = [
+    "Signer #1 certificate SHA-256 digest: " + pin,
+    "package: name='" +
+      android.package +
+      "' versionCode='7' versionName='" +
+      version +
+      "'",
+    "assets/index.android.bundle",
+    pin,
+    "7",
+  ];
+  inspectApk(...args);
+  for (const [index, replacement] of [
+    [0, args[0] + "\nSigner #2 certificate SHA-256 digest: " + pin],
+    [0, "CN=Android Debug\n" + args[0]],
+    [1, args[1] + "\napplication-debuggable"],
+    [2, ""],
+    [3, "b".repeat(64)],
+    [4, "8"],
+  ]) {
+    const altered = [...args];
+    altered[index] = replacement;
+    assert.throws(() => inspectApk(...altered));
+  }
+});

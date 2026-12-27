@@ -49,3 +49,7 @@ The sixth transaction placed 21 privileged implementations in skillbox_rpc and r
 ## Learning controls
 
 The seventh transaction returned 34 protected public tables and confirmed private attachment storage. Security Advisor refreshed with zero errors, warnings and suggestions. The database boundary test includes course archive and enrollment continuity, private answer drafts, deadline controls, booking reminder updates, per-recipient unread counts, file visibility and repeated sends. The client includes a welcome tour, role guidance, category recommendations, recent searches, directory, rescheduling, manual attendance, reporting and attachment controls. Signed-in device testing is outstanding. File selection uploads before submission. Abandoned attachments may remain private in storage and need a retention job. Direct message history currently loads in increments up to the API row cap. Class reminders use the inbox. They do not start video or infer attendance.
+
+## Guest web verification on fd06a9f
+
+Both GitHub runs 52070950506 and 52070954589 passed. A clean three-platform Expo export with public project settings was exercised using Chrome on Windows via the command in README. The 360 × 760 light and 1100 × 760 dark runs both passed the tour, learner signup validation, missing login password, empty recovery email, malformed callback, malformed certificate and guest guards for groups and admin. Screenshots are under docs/screenshots. This did not exercise authenticated accounts, provider redirects, email delivery or native applications.

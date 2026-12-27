@@ -28,4 +28,14 @@ jobs:
           test -z "$(git ls-files .env '.env.*' '*.jks' '*.p8' '*.p12' '*.keystore' '*.pfx' '*.mobileprovision' 'credentials.json' '*firebase-adminsdk*.json' ':!.env.example')"
           if git grep -IlE 'sb_secret_[a-zA-Z0-9_-]{15,}|BEGIN (RSA |EC )?PRIVATE KEY|eyJ[a-zA-Z0-9_-]{15,}\.[a-zA-Z0-9_-]{50,}\.'; then exit 1; fi
       - run: npx expo export --platform all
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Smoke test configured web export
+        if: vars.EXPO_PUBLIC_SUPABASE_URL != '' && vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY != ''
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/web-smoke.cjs
+      - name: Compile bundle signature verifier
+        run: javac -d "$RUNNER_TEMP" scripts/VerifyBundle.java
       - run: npm audit --omit=dev --audit-level=high
