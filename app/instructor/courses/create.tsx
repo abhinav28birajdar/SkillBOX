@@ -1,3 +1,4 @@
+import { AssessmentEditor } from "@/components/platform/Assessment";
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Picker from "expo-document-picker";
@@ -54,8 +55,6 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
     [heading, title] = useState(""),
     [content, body] = useState(""),
     [mode, choose] = useState("article"),
-    [options, list] = useState(""),
-    [solution, answer] = useState(""),
     [path, file] = useState("");
   const { value, status, refresh } = useRows(
     async () =>
@@ -118,6 +117,12 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
               {l.position}. {l.title}
             </Label>
             <Label>{l.body}</Label>
+            {l.question_count > 0 && (
+              <Label>
+                {l.question_count} questions ·{" "}
+                {l.time_limit ? l.time_limit + " minutes" : "Untimed"}
+              </Label>
+            )}
             {l.kind === "assignment" && (
               <Due lesson={l.id} deadline={l.deadline} refresh={refresh} />
             )}
@@ -164,20 +169,17 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
             onChangeText={body}
           />
           {mode === "quiz" && (
-            <>
-              <Field
-                label="Choices, one per line"
-                multiline
-                value={options}
-                onChangeText={list}
-              />
-              <Field
-                label="Correct choice number (starts at 1)"
-                keyboardType="number-pad"
-                value={solution}
-                onChangeText={answer}
-              />
-            </>
+            <AssessmentEditor
+              cid={id}
+              section={section}
+              heading={heading}
+              instructions={content}
+              added={() => {
+                title("");
+                body("");
+                refresh();
+              }}
+            />
           )}
           {["video", "document"].includes(mode) && (
             <Action
@@ -213,36 +215,27 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
               }}
             />
           )}
-          <Action
-            label="Add lesson"
-            onPress={async () => {
-              await read(
-                db.rpc("add_lesson", {
-                  cid: id,
-                  section,
-                  heading,
-                  content,
-                  mode,
-                  ...(mode === "quiz"
-                    ? {
-                        options: options
-                          .split("\n")
-                          .map((x) => x.trim())
-                          .filter(Boolean),
-                        solution: Number(solution),
-                      }
-                    : {}),
-                  ...(path ? { object_path: path } : {}),
-                }),
-              );
-              title("");
-              body("");
-              file("");
-              list("");
-              answer("");
-              refresh();
-            }}
-          />
+          {mode !== "quiz" && (
+            <Action
+              label="Add lesson"
+              onPress={async () => {
+                await read(
+                  db.rpc("add_lesson", {
+                    cid: id,
+                    section,
+                    heading,
+                    content,
+                    mode,
+                    ...(path ? { object_path: path } : {}),
+                  }),
+                );
+                title("");
+                body("");
+                file("");
+                refresh();
+              }}
+            />
+          )}
         </Panel>
       )}
       {step === 3 && (

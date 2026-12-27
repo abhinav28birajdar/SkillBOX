@@ -481,6 +481,99 @@ create publication supabase_realtime;
       );
   }
   await login(admin);
+  await login(teacher);
+  const examCourse = (
+    await one(
+      "insert into courses(title,description) values('Final assessment','Assess skills') returning id",
+    )
+  ).id;
+  const createTest = (key, minutes = 1, choices = ["A", "B"]) =>
+    one(
+      "select create_assessment($1,'Unit','Test','Complete both',$2,$3,$4) id",
+      examCourse,
+      minutes,
+      JSON.stringify([
+        { prompt: "First", choices, answer: 2 },
+        { prompt: "Second", choices, answer: 1 },
+      ]),
+      key,
+    );
+  const examKey = randomUUID();
+  await assert.rejects(
+    createTest(randomUUID(), 1, ["A", "a"]),
+    /Invalid question/,
+  );
+  const { id: exam } = await createTest(examKey);
+  assert.equal((await createTest(examKey)).id, exam);
+  const { id: practice } = await createTest(randomUUID(), 0);
+  await sql("select publish_course($1)", examCourse);
+  const run = async (
+    op,
+    id = randomUUID(),
+    revision = 0,
+    index = 1,
+    choice = 0,
+    lesson = exam,
+  ) =>
+    JSON.parse(
+      (
+        await one(
+          "select assessment($1,$2,$3,$4,$5,$6,true) val",
+          lesson,
+          op,
+          id,
+          revision,
+          index,
+          choice,
+        )
+      ).val,
+    );
+  await login(other);
+  await assert.rejects(run("start"), /Enrollment/);
+  await login(student);
+  await sql("select enroll($1)", examCourse);
+  await assert.rejects(sql("select answer_quiz($1,2)", exam), /Invalid quiz/);
+  assert.deepEqual(await run("status"), {});
+  const attempt = await run("start");
+  assert.ok(attempt.remaining <= 60 && attempt.remaining > 0);
+  assert.equal((await run("start")).id, attempt.id);
+  assert.equal(attempt.questions.length, 2);
+  assert.equal(JSON.stringify(attempt).includes("answer"), false);
+  assert.ok((await run("save", attempt.id, 0, 1, 2)).flags[0]);
+  await assert.rejects(run("save", attempt.id, 0, 1, 1), /Newer/);
+  await assert.rejects(run("finish", attempt.id, 1), /every/);
+  await db.exec(
+    "reset role;update skillbox_private.quiz_runs set deadline=now()-interval '1 second'",
+  );
+  await login(student);
+  assert.equal((await run("save", attempt.id, 1, 2, 1)).done, true);
+  assert.deepEqual(
+    await one(
+      "select correct_count,expired,passed from attempts where id=$1",
+      attempt.id,
+    ),
+    { correct_count: 1, expired: true, passed: false },
+  );
+  await assert.rejects(run("start"), /Refresh/);
+  const retryId = (await run("start", randomUUID(), 1)).id;
+  await run("save", retryId, 0, 1, 2);
+  await run("save", retryId, 1, 2, 1);
+  for (let i = 0; i < 2; i++)
+    assert.equal((await run("finish", retryId, 2)).done, true);
+  assert.equal(
+    (await sql("select * from attempts where lesson=$1", exam)).length,
+    2,
+  );
+  await assert.rejects(run("start", randomUUID(), 2), /limit/);
+  for (let i = 0; i < 3; i++) {
+    const free = await run("start", randomUUID(), i, 1, 0, practice);
+    assert.equal(free.remaining, null);
+    await run("save", free.id, 0, 1, 1, practice);
+    await run("save", free.id, 1, 2, 2, practice);
+    await run("finish", free.id, 2, 1, 0, practice);
+  }
+  await assert.rejects(run("start", randomUUID(), 3, 1, 0, practice), /limit/);
+  await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);
   await login(student);
   assert.deepEqual(await sql("select * from courses"), []);

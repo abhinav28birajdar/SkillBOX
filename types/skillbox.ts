@@ -25,6 +25,8 @@ type Tables = {
       choice: number;
       passed: boolean;
       created_at: string;
+      correct_count: number | null;
+      expired: boolean;
     };
     Insert: {
       id?: string;
@@ -33,6 +35,8 @@ type Tables = {
       choice: number;
       passed: boolean;
       created_at?: string;
+      correct_count?: number | null;
+      expired?: boolean;
     };
     Update: Partial<Tables["attempts"]["Insert"]>;
     Relationships: [];
@@ -190,6 +194,8 @@ type Tables = {
       choices: string[] | null;
       deadline: string | null;
       downloadable: boolean;
+      question_count: number;
+      time_limit: number;
     };
     Insert: {
       id?: string;
@@ -203,6 +209,8 @@ type Tables = {
       choices?: string[] | null;
       deadline?: string | null;
       downloadable?: boolean;
+      question_count?: number;
+      time_limit?: number;
     };
     Update: Partial<Tables["lessons"]["Insert"]>;
     Relationships: [];
@@ -595,6 +603,18 @@ export type Database = {
         Args: { cid: string; archived: boolean; reason: string };
         Returns: undefined;
       };
+      assessment: {
+        Args: {
+          lid: string;
+          operation: string;
+          run_id: string;
+          expected: number;
+          question: number;
+          selection: number;
+          flagged: boolean;
+        };
+        Returns: string;
+      };
       checkpoint: {
         Args: {
           lid: string;
@@ -606,6 +626,18 @@ export type Database = {
       };
       collect_reminders: { Args: {}; Returns: undefined };
       contact_teacher: { Args: { cid: string }; Returns: string };
+      create_assessment: {
+        Args: {
+          cid: string;
+          section: string;
+          heading: string;
+          instructions: string;
+          minutes: number;
+          items: string;
+          nonce: string;
+        };
+        Returns: string;
+      };
       enroll: { Args: { cid: string }; Returns: undefined };
       grade: {
         Args: { lid: string; sid: string; points: number; comments: string };

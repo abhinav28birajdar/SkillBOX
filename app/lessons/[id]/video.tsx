@@ -16,6 +16,7 @@ import {
 import type { Row } from "@/types/skillbox";
 import { Attach, Attachment } from "@/components/platform/Attachment";
 import { Due } from "@/components/platform/Due";
+import { Assessment } from "@/components/platform/Assessment";
 import { Quiz } from "@/components/platform/Quiz";
 function Player({
   url,
@@ -292,20 +293,37 @@ export default function Lesson() {
             )}
             {v.lesson.kind === "quiz" ? (
               <>
-                <Quiz
-                  key={lid + v.attempts.length}
-                  lesson={lid}
-                  choices={v.lesson.choices || []}
-                  refresh={refresh}
-                  remaining={
-                    v.teacher || v.progress?.completed
-                      ? 0
-                      : Math.max(0, 3 - v.attempts.length)
-                  }
-                />
+                {v.lesson.question_count > 0 ? (
+                  !v.teacher &&
+                  !v.progress?.completed &&
+                  v.attempts.length < 3 && (
+                    <Assessment
+                      key={lid + v.attempts.length}
+                      lesson={v.lesson}
+                      attempts={v.attempts.length}
+                      refresh={refresh}
+                    />
+                  )
+                ) : (
+                  <Quiz
+                    key={lid + v.attempts.length}
+                    lesson={lid}
+                    choices={v.lesson.choices || []}
+                    refresh={refresh}
+                    remaining={
+                      v.teacher || v.progress?.completed
+                        ? 0
+                        : Math.max(0, 3 - v.attempts.length)
+                    }
+                  />
+                )}
                 {v.attempts.map((a, i) => (
                   <Label key={a.id}>
-                    Attempt {i + 1} · {a.passed ? "Passed" : "Incorrect"}
+                    Attempt {i + 1} · {a.passed ? "Passed" : "Not passed"}
+                    {a.correct_count != null
+                      ? " · " + a.correct_count + "/" + v.lesson.question_count
+                      : ""}
+                    {a.expired ? " · Time expired" : ""}
                   </Label>
                 ))}
               </>
