@@ -192,7 +192,8 @@ export default function Downloads() {
     <Page title="Downloads">
       <Label>
         Instructor-approved videos expire after 24 hours or when you sign out.
-        Close the player to sync your saved position when connected.
+        Close playback to sync positions and notes. Unsynced notes are removed
+        with the download, at expiry or on sign-out.
       </Label>
       {local.status}
       {local.value?.map((r) => {

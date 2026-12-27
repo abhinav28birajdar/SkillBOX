@@ -1,3 +1,4 @@
+import { Report } from "@/components/platform/Report";
 import { useState, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -116,6 +117,9 @@ export default function Groups() {
                   {new Date(p.created_at).toLocaleString()}
                 </Label>
                 <Label>{p.body}</Label>
+                {!p.removed && p.author !== id && (
+                  <Report area="group" item={p.id} />
+                )}
               </Panel>
             ))}
           </>

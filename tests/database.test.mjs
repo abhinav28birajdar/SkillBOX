@@ -415,6 +415,72 @@ create publication supabase_realtime;
     /Invalid/,
   );
   await login(admin);
+  await login(student);
+  const noteKey = randomUUID();
+  const append = () =>
+    one("select append_note($1,$2,30,'Private') id", article, noteKey);
+  const saved = await append();
+  assert.deepEqual(await append(), saved);
+  await assert.rejects(
+    sql("select append_note($1,$2,31,'Changed')", article, noteKey),
+    /conflict/,
+  );
+  await login(other);
+  assert.deepEqual(await sql("select * from notes where id=$1", saved.id), []);
+  await assert.rejects(
+    sql("select append_note($1,$2,0,'No')", video, randomUUID()),
+    /unavailable/,
+  );
+  await login(student);
+  await sql("delete from notes where id=$1", saved.id);
+  assert.deepEqual(await append(), saved);
+  assert.deepEqual(await sql("select * from notes where id=$1", saved.id), []);
+  for (const source of ["group", "forum"]) {
+    const post = (
+      await one(
+        "select id from " +
+          (source === "group" ? "group_posts" : "posts") +
+          " where author=$1 limit 1",
+        student,
+      )
+    ).id;
+    const report = () =>
+      one("select report_content($1,$2,'Flagged for review') id", source, post);
+    await login(teacher);
+    if (source === "group") await assert.rejects(report(), /unavailable/);
+    await login(other);
+    const ticket = await report();
+    assert.deepEqual(await report(), ticket);
+    assert.deepEqual(await sql("select * from content_reports"), []);
+    const remove = () =>
+      sql("select review_content($1,'Policy violation')", ticket.id);
+    await assert.rejects(remove(), /Administrator/);
+    await login(admin);
+    await assert.rejects(
+      sql("select review_content($1,' ')", ticket.id),
+      /constraint/,
+    );
+    await remove();
+    await assert.rejects(remove(), /unavailable/);
+    await login(student);
+    assert.equal(
+      (
+        await one(
+          "select body from " +
+            (source === "group" ? "group_posts" : "posts") +
+            " where id=$1",
+          post,
+        )
+      ).body,
+      "Removed by moderation",
+    );
+    if (source === "forum")
+      await assert.rejects(
+        sql("select post_message($1,$2,'Reply',$3)", cid, randomUUID(), post),
+        /closed/,
+      );
+  }
+  await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);
   await login(student);
   assert.deepEqual(await sql("select * from courses"), []);

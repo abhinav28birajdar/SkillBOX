@@ -252,3 +252,39 @@ test("learner verification requires positive owner evidence and rejects peer rea
   );
   await assert.rejects(checkLearners(["a", "a"], select), /distinct/);
 });
+test("queued notes retain failed writes and retry the original operation", async () => {
+  const { parseNote, replayNotes } = loadPure("noteQueue");
+  const a = {
+    nonce: "01234567-1234-1234-1234-123456789abc",
+    elapsed: 0,
+    content: "x",
+  };
+  const b = {
+    ...a,
+    nonce: "11234567-1234-1234-1234-123456789abc",
+    elapsed: 37,
+  };
+  assert.deepEqual(parseNote(JSON.stringify(b)), b);
+  for (const bad of [
+    { elapsed: -1 },
+    { content: " " },
+    { nonce: "../" },
+    { elapsed: 2.2 },
+  ])
+    assert.throws(() => parseNote(JSON.stringify({ ...a, ...bad })));
+  const removed = [];
+  await assert.rejects(
+    replayNotes(
+      [a, b],
+      async (n) => (n === a ? "id" : ""),
+      async (n) => removed.push(n.nonce),
+    ),
+  );
+  assert.deepEqual(removed, [a.nonce]);
+  await replayNotes(
+    [b],
+    async (n) => n.nonce,
+    async (n) => removed.push(n.nonce),
+  );
+  assert.deepEqual(removed, [a.nonce, b.nonce]);
+});

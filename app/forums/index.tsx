@@ -1,3 +1,4 @@
+import { Report } from "@/components/platform/Report";
 import { useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
@@ -28,7 +29,7 @@ export default function Forum() {
         ? await read(
             db
               .from("posts")
-              .select("body")
+              .select("body,removed")
               .eq("course", course)
               .eq("id", topic)
               .is("parent", null)
@@ -76,7 +77,7 @@ export default function Forum() {
         />
         <Action
           label="Post to course"
-          disabled={!text.trim()}
+          disabled={!!value?.parent?.removed || !text.trim()}
           onPress={async () => {
             const nonce = (token.current ||= randomUUID());
             await read(
@@ -104,6 +105,9 @@ export default function Forum() {
             {new Date(r.created_at).toLocaleString()}
           </Label>
           <Label>{r.body}</Label>
+          {!r.removed && r.author !== user?.id && (
+            <Report area="forum" item={r.id} />
+          )}
           {!topic && (
             <Action
               label="View replies"

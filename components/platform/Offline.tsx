@@ -1,3 +1,4 @@
+import { AddNote, noteDir, PendingNotes } from "./LocalNotes";
 import * as fs from "expo-file-system/legacy";
 import { AppState } from "react-native";
 import { useEffect, useState } from "react";
@@ -57,6 +58,7 @@ export async function removeVideo(owner: string, id: string) {
   await serialize(file, async () => {
     await fs.deleteAsync(folder(owner) + id + ".mp4", { idempotent: true });
     await fs.deleteAsync(file, { idempotent: true });
+    await fs.deleteAsync(noteDir(owner, id), { idempotent: true });
   });
 }
 export async function savedFiles(owner: string) {
@@ -149,6 +151,7 @@ export function OfflineSync({
   }, [owner, id, online]);
   return (
     <>
+      <PendingNotes owner={owner} id={id} online={online} />
       <Label muted>{status}</Label>
       {online && (
         <Action
@@ -175,10 +178,12 @@ export function OfflineSync({
 function Video({
   path,
   file,
+  dir,
   start,
 }: {
   path: string;
   file: string;
+  dir: string;
   start: number;
 }) {
   const player = useVideoPlayer(path, (p) => {
@@ -229,6 +234,7 @@ function Video({
         nativeControls
         style={{ width: "100%", aspectRatio: 16 / 9 }}
       />
+      <AddNote dir={dir} seconds={() => player.currentTime} />
       <Label muted>{notice}</Label>
     </>
   );
@@ -260,7 +266,7 @@ export function Playback({
   return start === undefined ? (
     <Label>Opening video…</Label>
   ) : (
-    <Video path={path} file={file} start={start} />
+    <Video dir={noteDir(owner, id)} path={path} file={file} start={start} />
   );
 }
 export function OfflineLibrary({
@@ -300,6 +306,9 @@ export function OfflineLibrary({
         <Panel key={r.id}>
           <Label>Offline video · {r.id.slice(0, 8)}</Label>
           <Label>Expires {new Date(r.expiry).toLocaleString()}</Label>
+          {playing !== r.id && (
+            <PendingNotes owner={owner} id={r.id} online={false} />
+          )}
           {playing === r.id && (
             <Playback owner={owner} id={r.id} path={r.path} />
           )}

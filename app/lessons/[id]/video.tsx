@@ -1,3 +1,4 @@
+import { randomUUID } from "expo-crypto";
 import { AppState, Linking } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -194,6 +195,12 @@ export default function Lesson() {
   const { id: lid, at } = useLocalSearchParams<{ id: string; at?: string }>(),
     { user } = useAuth();
   const [file, attach] = useState("");
+  const noteRef = useRef<{
+    lid: string;
+    nonce: string;
+    elapsed: number;
+    content: string;
+  } | null>(null);
   const [note, set] = useState(""),
     [response, write] = useState(""),
     time = useRef(0),
@@ -483,16 +490,30 @@ export default function Lesson() {
                 />
               </Panel>
             ))}
-            <Field label="Note" value={note} onChangeText={set} multiline />
+            <Field
+              label="Note"
+              value={note}
+              maxLength={4000}
+              onChangeText={set}
+              multiline
+            />
             <Action
               label="Save note"
               onPress={async () => {
-                await read(
-                  db
-                    .from("notes")
-                    .insert({ lesson: lid, seconds: time.current, body: note }),
-                );
-                set("");
+                if (!note.trim()) throw Error("Enter a note first.");
+                if (
+                  noteRef.current?.content !== note ||
+                  noteRef.current.lid !== lid
+                )
+                  noteRef.current = {
+                    lid,
+                    nonce: randomUUID(),
+                    elapsed: Math.floor(time.current),
+                    content: note,
+                  };
+                await read(db.rpc("append_note", noteRef.current));
+                noteRef.current = null;
+                set((old) => (old === note ? "" : old));
                 refresh();
               }}
             />

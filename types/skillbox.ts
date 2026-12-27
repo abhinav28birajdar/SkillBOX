@@ -87,6 +87,24 @@ type Tables = {
     Update: Partial<Tables["certificates"]["Insert"]>;
     Relationships: [];
   };
+  content_reports: {
+    Row: {
+      ticket: string;
+      source: string;
+      target: string;
+      reporter: string;
+      snapshot: string;
+    };
+    Insert: {
+      ticket: string;
+      source: string;
+      target: string;
+      reporter: string;
+      snapshot: string;
+    };
+    Update: Partial<Tables["content_reports"]["Insert"]>;
+    Relationships: [];
+  };
   courses: {
     Row: {
       id: string;
@@ -140,6 +158,7 @@ type Tables = {
       author: string;
       body: string;
       created_at: string;
+      removed: boolean;
     };
     Insert: {
       id?: string;
@@ -147,6 +166,7 @@ type Tables = {
       author?: string;
       body: string;
       created_at?: string;
+      removed?: boolean;
     };
     Update: Partial<Tables["group_posts"]["Insert"]>;
     Relationships: [];
@@ -286,6 +306,7 @@ type Tables = {
       parent: string | null;
       body: string;
       created_at: string;
+      removed: boolean;
     };
     Insert: {
       id?: string;
@@ -295,6 +316,7 @@ type Tables = {
       parent?: string | null;
       body: string;
       created_at?: string;
+      removed?: boolean;
     };
     Update: Partial<Tables["posts"]["Insert"]>;
     Relationships: [];
@@ -565,6 +587,10 @@ export type Database = {
         Args: { lid: string; selection: number };
         Returns: boolean;
       };
+      append_note: {
+        Args: { lid: string; nonce: string; elapsed: number; content: string };
+        Returns: string;
+      };
       archive_course: {
         Args: { cid: string; archived: boolean; reason: string };
         Returns: undefined;
@@ -612,7 +638,15 @@ export type Database = {
       };
       publish_course: { Args: { cid: string }; Returns: undefined };
       redeem_invite: { Args: { invite: string }; Returns: undefined };
+      report_content: {
+        Args: { area: string; item: string; reason: string };
+        Returns: string;
+      };
       reserve: { Args: { sid: string }; Returns: string };
+      review_content: {
+        Args: { report: string; explanation: string };
+        Returns: undefined;
+      };
       send_file: {
         Args: {
           tid: string;
