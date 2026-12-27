@@ -17,6 +17,11 @@ jobs:
       - run: node scripts/check-project.cjs
       - run: npm ci
       - run: npx prettier --check app components/platform lib/client.ts context/AuthContext.tsx tests scripts/types.mjs types/skillbox.ts
+      - name: Generate Expo route types before type checking
+        run: |
+          mkdir -p .expo/types
+          EXPO_ROUTER_APP_ROOT="$PWD/app" node -e "require('./node_modules/expo-router/build/typed-routes/index.js').regenerateDeclarations('.expo/types')"
+          test -s .expo/types/router.d.ts
       - run: npm run type-check
       - run: npm run lint
       - run: npm test

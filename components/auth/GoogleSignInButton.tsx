@@ -20,7 +20,7 @@ export default function GoogleSignInButton() {
     try {
       setLoading(true);
       await signInWithGoogle();
-      router.replace('/(tabs)');
+      router.replace('/home');
     } catch (error: any) {
       console.error('Google Sign-In Error:', error);
       Alert.alert(

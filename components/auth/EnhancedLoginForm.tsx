@@ -69,11 +69,11 @@ export default function EnhancedLoginForm() {
         
         // Navigate based on user role
         if (profileData?.role === 'student') {
-          router.replace('/(tabs)' as any);
+          router.replace('/home');
         } else if (profileData?.role === 'teacher' || profileData?.role === 'creator') {
-          router.replace('/(tabs)/creator' as any);
+          router.replace('/instructor/dashboard');
         } else {
-          router.replace('/(tabs)' as any);
+          router.replace('/home');
         }
       }
     } catch (error: any) {

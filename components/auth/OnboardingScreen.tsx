@@ -118,7 +118,7 @@ export default function OnboardingScreen() {
       }
 
       // Navigate to main app
-      router.replace('/(tabs)');
+      router.replace('/home');
     } catch (error) {
       console.error('Onboarding completion error:', error);
       Alert.alert('Error', 'Failed to complete onboarding. Please try again.');

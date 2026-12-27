@@ -33,7 +33,7 @@ export default function LoginForm() {
     try {
       setLoading(true);
       await signIn(email, password);
-      router.replace('/(tabs)');
+      router.replace('/home');
     } catch (error: any) {
       console.error('Login Error:', error);
       Alert.alert(

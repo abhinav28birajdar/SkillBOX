@@ -1,6 +1,6 @@
 // Platform-agnostic icon component
 import { Ionicons } from '@expo/vector-icons';
-import { StyleProp, ViewStyle } from 'react-native';
+import { StyleProp, TextStyle } from 'react-native';
 
 export function IconSymbol({
   name,
@@ -12,7 +12,7 @@ export function IconSymbol({
   name: string;
   size?: number;
   color: string;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<TextStyle>;
   weight?: 'light' | 'regular' | 'medium' | 'semibold' | 'bold';
 }) {
   // Map common symbol names to Ionicons
