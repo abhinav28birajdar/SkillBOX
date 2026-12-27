@@ -1,3 +1,4 @@
+import { openNotice } from "@/components/platform/openNotice";
 import { useState } from "react";
 import { olderThan, type Cursor } from "@/components/platform/history";
 import { router } from "expo-router";
@@ -70,25 +71,8 @@ export default function Notifications() {
             quiet={n.seen}
             label={n.body}
             onPress={async () => {
-              await read(
-                db
-                  .from("notifications")
-                  .update({ seen: true })
-                  .eq("id", n.id)
-                  .select()
-                  .single(),
-              );
+              await openNotice(id, n.id);
               refresh();
-              if (n.thread)
-                router.push({
-                  pathname: "/messages/[threadId]",
-                  params: { threadId: n.thread },
-                });
-              else if (n.course)
-                router.push({
-                  pathname: "/courses/[id]",
-                  params: { id: n.course },
-                });
             }}
           />
         </Panel>

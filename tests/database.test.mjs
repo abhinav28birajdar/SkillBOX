@@ -10,6 +10,7 @@ test("SkillBOX database boundary", async (t) => {
   await db.exec(`
 create role service_role;create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users on delete cascade);
 create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
 grant usage on schema auth to authenticated;
 create schema storage;
@@ -175,7 +176,19 @@ create publication supabase_realtime;
   await sql("select grade($1,$2,86,'good')", task, student);
   await login(student);
   assert.equal((await sql("select * from certificates")).length, 1);
-  assert.equal((await sql("select * from notifications")).length, 3);
+  assert.equal((await sql("select * from notifications")).length, 4);
+  assert.equal(
+    (await sql("select * from notifications where milestone")).length,
+    1,
+  );
+  assert.equal(
+    (
+      await one(
+        "select assignment from notifications where assignment is not null",
+      )
+    ).assignment,
+    task,
+  );
   const { id: credential } = await one("select id from certificates");
   await db.exec("reset role;set role anon");
   assert.match(
@@ -439,6 +452,88 @@ create publication supabase_realtime;
       .removed,
     true,
   );
+  await login(student);
+  const installation = randomUUID(),
+    sessionId = randomUUID();
+  await db.exec("reset role");
+  await sql("insert into auth.sessions values($1,$2)", sessionId, student);
+  await sql(
+    "select set_config('request.jwt.claims',$1,false)",
+    JSON.stringify({ session_id: sessionId }),
+  );
+  await login(student);
+  const register = () =>
+    sql(
+      "select register_device($1,'ExponentPushToken[local_test_only]')",
+      installation,
+    );
+  await assert.rejects(register(), /unavailable/);
+  await db.exec("reset role;update platform_settings set push_enabled=true");
+  await login(other);
+  await assert.rejects(register(), /unavailable/);
+  await login(student);
+  await sql("update preferences set push=true");
+  await register();
+  await assert.rejects(
+    sql("select * from skillbox_private.devices"),
+    /permission/,
+  );
+  await assert.rejects(sql("select next_delivery()"), /permission/);
+  await sql("update preferences set quiet_start=0,quiet_end=0");
+  const queue = async () => {
+    await db.exec("reset role");
+    await sql(
+      "insert into notifications(recipient,body) values($1,'Private body')",
+      student,
+    );
+    await db.exec("set role service_role");
+  };
+  const nextJob = async () =>
+    JSON.parse((await one("select next_delivery() val")).val);
+  await queue();
+  const pendingJob = await nextJob();
+  assert.ok(pendingJob.lease);
+  assert.equal(JSON.stringify(pendingJob).includes("Private body"), false);
+  assert.deepEqual(await nextJob(), {});
+  const result = (j, outcome) =>
+    sql("select delivery_result($1,$2,$3,'ticket-id')", j.id, j.lease, outcome);
+  await result(pendingJob, "ticket");
+  await assert.rejects(result(pendingJob, "ticket"), /lease/);
+  const dueJob = async () => {
+    await db.exec(
+      "reset role;update skillbox_private.deliveries set due=now()-interval '1 second';set role service_role",
+    );
+    return nextJob();
+  };
+  const checkJob = await dueJob();
+  assert.equal(checkJob.ticket, "ticket-id");
+  await result(checkJob, "delivered");
+  await queue();
+  const transient = await nextJob();
+  await result(transient, "retry");
+  assert.deepEqual(await nextJob(), {});
+  const secondTry = await dueJob();
+  assert.equal(secondTry.id, transient.id);
+  assert.notEqual(secondTry.lease, transient.lease);
+  await result(secondTry, "unknown");
+  await login(student);
+  await sql(
+    "update preferences set quiet_start=extract(hour from now() at time zone 'UTC')::int,quiet_end=(extract(hour from now() at time zone 'UTC')::int+1)%24",
+  );
+  await queue();
+  assert.deepEqual(await nextJob(), {});
+  await login(student);
+  await sql("update preferences set quiet_start=0,quiet_end=0");
+  await result(await dueJob(), "invalid");
+  await db.exec("reset role");
+  assert.deepEqual(await sql("select * from skillbox_private.devices"), []);
+  await login(student);
+  await sql("update preferences set push=true");
+  await register();
+  await queue();
+  await db.exec("reset role;delete from auth.sessions;set role service_role");
+  assert.deepEqual(await nextJob(), {});
+  await db.exec("reset role;update platform_settings set push_enabled=false");
   await login(student);
   const noteKey = randomUUID();
   const append = () =>

@@ -1,3 +1,5 @@
+import { register } from "@/components/platform/push";
+import { openNotice } from "@/components/platform/openNotice";
 import { Erase } from "@/components/platform/Erase";
 import { reminderId } from "@/components/platform/history";
 import NetInfo from "@react-native-community/netinfo";
@@ -37,6 +39,14 @@ function Root() {
         ) {
           if (!live || !response) return;
           const request = response.notification.request;
+          const event = request.content.data?.event;
+          if (typeof event === "string") {
+            api.clearLastNotificationResponse();
+            void openNotice(owner!, event).catch(() => {
+              if (live) router.navigate("/notifications");
+            });
+            return;
+          }
           const id = request.content.data?.reminder;
           const selected = reminderId(owner!, request.identifier, id);
           if (!selected) return;
@@ -47,7 +57,22 @@ function Root() {
           });
         }
         const sub = api.addNotificationResponseReceivedListener(handle);
-        remove = () => sub.remove();
+        const renew = (
+          devicePushToken?: import("expo-notifications").DevicePushToken,
+        ) => {
+          if (live)
+            void register(owner, false, devicePushToken).catch(() => undefined);
+        };
+        const token = api.addPushTokenListener(renew);
+        const foreground = AppState.addEventListener("change", (state) => {
+          if (state === "active") renew();
+        });
+        renew();
+        remove = () => {
+          sub.remove();
+          token.remove();
+          foreground.remove();
+        };
         handle(api.getLastNotificationResponse());
       })
       .catch(() => undefined);

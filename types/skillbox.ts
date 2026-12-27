@@ -290,6 +290,9 @@ type Tables = {
       seen: boolean;
       created_at: string;
       thread: string | null;
+      class_id: string | null;
+      assignment: string | null;
+      milestone: boolean;
     };
     Insert: {
       id?: string;
@@ -299,13 +302,20 @@ type Tables = {
       seen?: boolean;
       created_at?: string;
       thread?: string | null;
+      class_id?: string | null;
+      assignment?: string | null;
+      milestone?: boolean;
     };
     Update: Partial<Tables["notifications"]["Insert"]>;
     Relationships: [];
   };
   platform_settings: {
-    Row: { singleton: boolean; publishing: boolean };
-    Insert: { singleton?: boolean; publishing?: boolean };
+    Row: { singleton: boolean; publishing: boolean; push_enabled: boolean };
+    Insert: {
+      singleton?: boolean;
+      publishing?: boolean;
+      push_enabled?: boolean;
+    };
     Update: Partial<Tables["platform_settings"]["Insert"]>;
     Relationships: [];
   };
@@ -644,6 +654,10 @@ export type Database = {
         };
         Returns: string;
       };
+      delivery_result: {
+        Args: { job: string; claim: string; outcome: string; receipt: string };
+        Returns: undefined;
+      };
       enroll: { Args: { cid: string }; Returns: undefined };
       grade: {
         Args: { lid: string; sid: string; points: number; comments: string };
@@ -658,6 +672,7 @@ export type Database = {
         Args: { subject_id: string; decision: string; explanation: string };
         Returns: undefined;
       };
+      next_delivery: { Args: {}; Returns: string };
       person: {
         Args: { person_id: string };
         Returns: Pick<
@@ -677,6 +692,10 @@ export type Database = {
       prepare_erasure: { Args: { subject_id: string }; Returns: string };
       publish_course: { Args: { cid: string }; Returns: undefined };
       redeem_invite: { Args: { invite: string }; Returns: undefined };
+      register_device: {
+        Args: { device: string; push_token: string };
+        Returns: undefined;
+      };
       report_content: {
         Args: { area: string; item: string; reason: string };
         Returns: string;

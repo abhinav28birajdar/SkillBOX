@@ -26,6 +26,7 @@ for (const schema of ["skillbox_private", "skillbox_rpc"]) {
   assert.equal(response.status, 406);
 }
 const endpoints = [
+  "rpc/next_delivery",
   "content_reports",
   "quiz_drafts",
   "rpc/thread_summary",
@@ -59,6 +60,8 @@ for (const endpoint of endpoints) {
   assert.ok([401, 403].includes(response.status));
 }
 const args = {
+  register_device: ["device", "push_token"],
+  delivery_result: ["job", "claim", "outcome", "receipt"],
   append_note: ["lid", "nonce", "elapsed", "content"],
   report_content: ["area", "item", "reason"],
   review_content: ["report", "explanation"],

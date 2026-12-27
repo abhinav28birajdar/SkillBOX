@@ -318,3 +318,28 @@ test("account erasure binds both sessions to one user and limits file cleanup", 
   ])
     assert.throws(() => filesFor("learner", [{ ...f, ...patch }], "avatars"));
 });
+test("push payload protects text and distinguishes retry, receipt and ambiguous dispatch", async () => {
+  const { payload, classify } =
+    await import("../supabase/functions/deliver-notifications/provider.mjs");
+  const job = { event: "event", token: "local", body: "private" };
+  assert.deepEqual(payload(job).data, { event: "event" });
+  assert.equal(JSON.stringify(payload(job)).includes("private"), false);
+  assert.deepEqual(payload({ ...job, ticket: "t" }), { ids: ["t"] });
+  assert.deepEqual(classify(null, 200, { data: { status: "ok", id: "t" } }), [
+    "ticket",
+    "t",
+  ]);
+  assert.deepEqual(classify("t", 200, { data: { t: { status: "ok" } } }), [
+    "delivered",
+    "",
+  ]);
+  assert.equal(
+    classify(null, 200, {
+      data: { status: "error", details: { error: "DeviceNotRegistered" } },
+    })[0],
+    "invalid",
+  );
+  assert.equal(classify(null, 429, null)[0], "retry");
+  assert.equal(classify(null, 0, null)[0], "unknown");
+  assert.equal(classify("t", 0, null)[0], "retry");
+});

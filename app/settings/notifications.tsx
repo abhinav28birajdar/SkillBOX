@@ -1,3 +1,4 @@
+import { PushSettings } from "@/components/platform/PushSettings";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
@@ -34,10 +35,8 @@ export default function Settings() {
               }}
             />
           ))}
-          <Label muted>
-            These settings apply to new inbox alerts. Device push delivery is
-            unavailable.
-          </Label>
+          <Label muted>These settings apply to new inbox alerts.</Label>
+          <PushSettings owner={id} prefs={value} />
           <Action
             quiet
             label="Study reminders"
