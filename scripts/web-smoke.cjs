@@ -65,8 +65,9 @@ async function check() {
       await see("Enter your password.");
       await click("Verify an email address");
       await see("Verify your email");
+      // The router keeps the previous login form mounted behind this screen.
       assert.equal(
-        await page.getByLabel("Email", { exact: true }).inputValue(),
+        await page.getByLabel("Email", { exact: true }).last().inputValue(),
         "test@example.invalid",
       );
       assert.ok(!page.url().includes("example"));
