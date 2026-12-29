@@ -91,6 +91,12 @@ type Tables = {
     Update: Partial<Tables["certificates"]["Insert"]>;
     Relationships: [];
   };
+  connections: {
+    Row: { follower: string; member: string; joined_at: string };
+    Insert: { follower?: string; member: string; joined_at?: string };
+    Update: Partial<Tables["connections"]["Insert"]>;
+    Relationships: [];
+  };
   content_reports: {
     Row: {
       ticket: string;
@@ -355,6 +361,8 @@ type Tables = {
       quiet_start: number;
       quiet_end: number;
       recent: string[];
+      daily_minutes: number;
+      preferred_language: string;
     };
     Insert: {
       owner?: string;
@@ -367,6 +375,8 @@ type Tables = {
       quiet_start?: number;
       quiet_end?: number;
       recent?: string[];
+      daily_minutes?: number;
+      preferred_language?: string;
     };
     Update: Partial<Tables["preferences"]["Insert"]>;
     Relationships: [];
@@ -439,6 +449,12 @@ type Tables = {
       flagged?: boolean;
     };
     Update: Partial<Tables["quiz_drafts"]["Insert"]>;
+    Relationships: [];
+  };
+  recent_courses: {
+    Row: { student: string; course: string; viewed: string };
+    Insert: { student?: string; course: string; viewed?: string };
+    Update: Partial<Tables["recent_courses"]["Insert"]>;
     Relationships: [];
   };
   referrals: {
@@ -578,6 +594,26 @@ type Tables = {
     Update: Partial<Tables["tickets"]["Insert"]>;
     Relationships: [];
   };
+  venues: {
+    Row: {
+      owner: string;
+      name: string;
+      locality: string;
+      lat_e4: number;
+      lon_e4: number;
+      listed: boolean;
+    };
+    Insert: {
+      owner?: string;
+      name: string;
+      locality: string;
+      lat_e4: number;
+      lon_e4: number;
+      listed?: boolean;
+    };
+    Update: Partial<Tables["venues"]["Insert"]>;
+    Relationships: [];
+  };
   wishlist: {
     Row: { student: string; course: string };
     Insert: { student?: string; course: string };
@@ -672,6 +708,7 @@ export type Database = {
         Args: { subject_id: string; decision: string; explanation: string };
         Returns: undefined;
       };
+      my_sessions: { Args: {}; Returns: string };
       next_delivery: { Args: {}; Returns: string };
       person: {
         Args: { person_id: string };

@@ -76,6 +76,9 @@ function useAccount() {
     };
   }, [attempt]);
   const id = session?.user.id;
+  const [factorIds, setFactors] = useState<string[]>([]);
+  const hasFactor =
+    session?.user.factors?.some((f) => f.status === "verified") ?? false;
   const checkAccess = useCallback(async () => {
     if (!id) return;
     const row = await read(
@@ -107,10 +110,25 @@ function useAccount() {
     let live = true;
     setError("");
     setProfile(null);
+    setFactors([]);
     if (id)
-      read(db.from("profiles").select("*").eq("id", id).maybeSingle())
+      (async () => {
+        if (hasFactor) {
+          const { data, error } =
+            await db.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (error) throw error;
+          if (data.currentLevel !== "aal2" && data.nextLevel === "aal2") {
+            const factors = await db.auth.mfa.listFactors();
+            if (factors.error || !factors.data.totp.length)
+              throw Error("Authenticator unavailable");
+            if (live) setFactors(factors.data.totp.map((f) => f.id));
+            return undefined;
+          }
+        }
+        return read(db.from("profiles").select("*").eq("id", id).maybeSingle());
+      })()
         .then((row) => {
-          if (!live) return;
+          if (!live || row === undefined) return;
           if (!row || row.suspended) {
             deny(id);
             void Promise.allSettled([purge(id), clearLocal(id)]);
@@ -129,7 +147,7 @@ function useAccount() {
     return () => {
       live = false;
     };
-  }, [id, version]);
+  }, [id, version, hasFactor]);
   const user =
     profile && profile.id === id
       ? {
@@ -146,6 +164,7 @@ function useAccount() {
     loading,
     restoreError,
     retryRestore,
+    factorIds,
     checkAccess,
     error,
     refresh,

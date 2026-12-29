@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
 import {
@@ -10,7 +11,13 @@ import {
   useRows,
 } from "@/components/platform/ui";
 export default function Support() {
-  const [body, set] = useState(""),
+  const { subject } = useLocalSearchParams<{ subject?: string }>();
+  const [body, set] = useState(
+      typeof subject === "string" &&
+        /^(User|Course) [a-f0-9-]{36}$/i.test(subject)
+        ? subject + "\n"
+        : "",
+    ),
     id = useAuth().user!.id;
   const { value, status, refresh } = useRows(
     () =>

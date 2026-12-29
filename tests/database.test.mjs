@@ -36,7 +36,36 @@ test("SkillBOX database boundary", async (t) => {
   for (const id of [admin, teacher, student, other])
     await sql('insert into auth.users values($1,\'{"role":"admin"}\')', id);
   await sql("update profiles set role='admin' where id=$1", admin);
+  await sql("insert into auth.mfa_factors values($1,'verified')", student);
+  const checkSession = randomUUID();
+  await sql(
+    "insert into auth.sessions(id,user_id) values($1,$2)",
+    checkSession,
+    student,
+  );
+  await login(student);
+  assert.deepEqual(await sql("select * from profiles"), []);
+  assert.equal((await one("select my_sessions() devices")).devices, "[]");
+  await sql(
+    "select set_config('request.jwt.claims',$1,false)",
+    JSON.stringify({ aal: "aal2", session_id: checkSession }),
+  );
+  assert.deepEqual(await sql("select id from profiles"), [{ id: student }]);
+  const devices = JSON.parse(
+    (await one("select my_sessions() devices")).devices,
+  );
+  assert.equal(devices.length, 1);
+  assert.equal(devices[0].current, true);
+  assert.ok(!JSON.stringify(devices).includes(checkSession));
+  await login(other);
+  assert.equal((await one("select my_sessions() devices")).devices, "[]");
+  await db.exec(
+    "reset role;delete from auth.mfa_factors;delete from auth.sessions;set request.jwt.claims='{}'",
+  );
   await login(teacher);
+  const venue =
+    "insert into venues(name,locality,lat_e4,lon_e4,listed) values('Studio A','Pune',185204,738567,false)";
+  await assert.rejects(sql(venue), /row-level/);
   assert.deepEqual(await sql("select role from profiles"), [
     { role: "student" },
   ]);
@@ -58,6 +87,43 @@ test("SkillBOX database boundary", async (t) => {
   await login(admin);
   await sql("select moderate($1,'approved','Verified credentials')", teacher);
   await login(teacher);
+  await sql(venue);
+  await assert.rejects(
+    sql("update venues set lat_e4=910000"),
+    /check constraint/,
+  );
+  await login(student);
+  assert.deepEqual(await sql("select * from venues"), []);
+  await assert.rejects(
+    sql("insert into connections(member) values($1)", teacher),
+    /row-level/,
+  );
+  await login(teacher);
+  await sql("update venues set listed=true");
+  await sql("update profiles set visible=true where id=auth.uid()");
+  await login(student);
+  assert.deepEqual(await sql("select name from venues"), [
+    { name: "Studio A" },
+  ]);
+  assert.deepEqual(await sql("delete from venues returning owner"), []);
+  await sql("insert into connections(member) values($1)", teacher);
+  await sql(
+    "insert into preferences(owner,daily_minutes,preferred_language) values(auth.uid(),30,'English')",
+  );
+  await assert.rejects(
+    sql("update preferences set daily_minutes=0"),
+    /check constraint/,
+  );
+  await assert.rejects(
+    sql("delete from preferences where owner=auth.uid()"),
+    /permission denied/,
+  );
+  await login(other);
+  assert.deepEqual(await sql("select * from connections"), []);
+  await login(teacher);
+  await sql("delete from connections where member=auth.uid()");
+  await sql("update profiles set visible=false where id=auth.uid()");
+  await sql("delete from venues");
   assert.deepEqual(await sql("select role from profiles where id=auth.uid()"), [
     { role: "teacher" },
   ]);
@@ -71,6 +137,10 @@ test("SkillBOX database boundary", async (t) => {
   await login(student);
   assert.equal((await sql("select * from courses")).length, 0);
   await assert.rejects(sql("select enroll($1)", cid), /unavailable/);
+  await assert.rejects(
+    sql("insert into recent_courses(course) values($1)", cid),
+    /row-level/,
+  );
   await login(teacher);
   assert.deepEqual(
     await sql(
@@ -114,6 +184,17 @@ test("SkillBOX database boundary", async (t) => {
     [],
   );
   for (let n = 0; n < 2; n++) await sql("select enroll($1)", cid);
+  for (let n = 0; n < 2; n++)
+    await sql(
+      "insert into recent_courses(student,course,viewed) values(auth.uid(),$1,now()) on conflict(student,course) do update set viewed=excluded.viewed",
+      cid,
+    );
+  assert.deepEqual(await sql("select course from recent_courses"), [
+    { course: cid },
+  ]);
+  await login(other);
+  assert.deepEqual(await sql("select * from recent_courses"), []);
+  await login(student);
   assert.equal((await sql("select * from enrollments")).length, 1);
   assert.deepEqual(
     await sql(
@@ -339,7 +420,9 @@ test("SkillBOX database boundary", async (t) => {
   await assert.rejects(sql("update awards set xp=25"), /permission/);
   await sql("update profiles set username='learner'");
   assert.deepEqual(await sql("select * from standings()"), []);
-  await sql("insert into preferences(ranked) values(true)");
+  await sql(
+    "insert into preferences(ranked) values(true) on conflict(owner) do update set ranked=true",
+  );
   assert.equal((await one("select * from standings()")).handle, "learner");
   const { code } = await one(
     "insert into invitations default values returning code",

@@ -1,24 +1,45 @@
-import { Linking } from "react-native";
+import { Linking, View, Text, Pressable } from "react-native";
 import { policyUrl } from "@/lib/policy";
-import { Action, Label } from "./ui";
+import { Label, usePalette } from "./ui";
 export function Policies() {
+  const c = usePalette();
   const terms = policyUrl(process.env.EXPO_PUBLIC_TERMS_URL),
     privacy = policyUrl(process.env.EXPO_PUBLIC_PRIVACY_URL);
   return (
-    <>
-      {terms && (
-        <Action
-          quiet
-          label="Terms of use"
-          onPress={() => Linking.openURL(terms)}
-        />
-      )}
-      {privacy && (
-        <Action
-          quiet
-          label="Privacy policy"
-          onPress={() => Linking.openURL(privacy)}
-        />
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: 16,
+      }}
+    >
+      {(
+        [
+          ["Terms of use", terms],
+          ["Privacy policy", privacy],
+        ] as const
+      ).map(
+        ([label, url]) =>
+          url && (
+            <Pressable
+              key={label}
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(url)}
+              style={{ paddingVertical: 12 }}
+            >
+              <Text
+                style={{
+                  fontFamily: c.body,
+                  fontSize: 14 * c.scale,
+                  color: c.muted,
+                  textDecorationLine: "underline",
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          ),
       )}
       {(!terms || !privacy) && (
         <Label muted>
@@ -31,6 +52,6 @@ export function Policies() {
           unavailable in this build.
         </Label>
       )}
-    </>
+    </View>
   );
 }

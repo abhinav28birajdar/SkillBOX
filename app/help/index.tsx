@@ -1,4 +1,49 @@
-import { Redirect } from "expo-router";
-export default function Alias() {
-  return <Redirect href="/support" />;
+import { router } from "expo-router";
+import { useState } from "react";
+import { Page, Label, Panel, MenuRow, Action } from "@/components/platform/ui";
+const topics = [
+  [
+    "How do I confirm my email?",
+    "Use the most recent link on the device where you registered. If the link opened elsewhere, sign in here. On the sign-in page, choose Verify an email address to resend.",
+  ],
+  [
+    "How do I start a course?",
+    "Open a course, select Enroll for free, then confirm. Choose Start course or open it later from My Learning.",
+  ],
+  [
+    "When do I get my certificate?",
+    "Complete each lesson, pass quizzes and wait for passing assignment grades. Find your certificates in Profile.",
+  ],
+  [
+    "How do I list my business?",
+    "Submit teaching experience from Profile. After approval, open Instructor dashboard and Manage my venue. Only publish a public teaching location.",
+  ],
+  [
+    "How do I recover my account?",
+    "Choose Forgot password on the sign-in screen. Follow the newest email on the same device. Never send a password, code or authenticator setup key to support.",
+  ],
+];
+export default function Help() {
+  const [active, set] = useState(-1);
+  return (
+    <Page title="Help center">
+      <Label title>Common questions</Label>
+      {topics.map(([question, answer], i) => (
+        <Panel key={question}>
+          <MenuRow
+            label={question}
+            icon={active === i ? "remove-circle-outline" : "add-circle-outline"}
+            onPress={() => set(i === active ? -1 : i)}
+          />
+          {active === i && <Label>{answer}</Label>}
+        </Panel>
+      ))}
+      <Action label="Contact support" onPress={() => router.push("/support")} />
+      <Action
+        quiet
+        label="Feedback and reports"
+        onPress={() => router.push("/feedback")}
+      />
+    </Page>
+  );
 }

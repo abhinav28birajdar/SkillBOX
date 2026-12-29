@@ -2,7 +2,8 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
-import { Page, Label, Panel, Field, Action, useRows } from "./ui";
+import { Page, Label, Panel, Field, Action, MenuRow, useRows } from "./ui";
+import { Artwork } from "./Artwork";
 import { escapeLike, interests, recentSearch } from "./discovery";
 export function Catalog({
   mode,
@@ -120,6 +121,11 @@ export function Catalog({
       )}
       {mode === "Teaching" && (
         <>
+          <MenuRow
+            icon="location-outline"
+            label="Manage my venue"
+            onPress={() => router.push("/instructor/venue")}
+          />
           <Action
             quiet
             label="Students"
@@ -152,6 +158,26 @@ export function Catalog({
       {status}
       {mode === "Home" && (
         <>
+          <Artwork compact />
+          <Panel>
+            <MenuRow
+              icon="compass-outline"
+              label="Explore skills"
+              hint="Topics, trends and recent courses"
+              onPress={() => router.push("/skills")}
+            />
+            <MenuRow
+              icon="map-outline"
+              label="Training map"
+              hint="Find a business by city"
+              onPress={() => router.push("/map")}
+            />
+            <MenuRow
+              icon="people-outline"
+              label="Community"
+              onPress={() => router.push("/community")}
+            />
+          </Panel>
           <Action
             label={"Notifications · " + (value?.unread ?? "…")}
             quiet
@@ -206,6 +232,16 @@ export function Catalog({
       )}
       {mode === "Explore" && (
         <Panel>
+          <MenuRow
+            icon="map-outline"
+            label="Training map"
+            onPress={() => router.push("/map")}
+          />
+          <MenuRow
+            icon="library-outline"
+            label="Skill library"
+            onPress={() => router.push("/skills")}
+          />
           <Field
             label="Course title"
             maxLength={80}

@@ -16,7 +16,12 @@ export default function Layout() {
         headerShown: false,
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { backgroundColor: c.card },
+        tabBarStyle: {
+          backgroundColor: c.card,
+          borderTopColor: c.line,
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: { fontFamily: c.bold, fontSize: 11 },
       }}
     >
       {items.map(([name, title, icon]) => (
@@ -25,8 +30,12 @@ export default function Layout() {
           name={name}
           options={{
             title,
-            tabBarIcon: ({ color }) => (
-              <Ionicons name={icon} size={23} color={color} />
+            tabBarIcon: ({ color, focused }) => (
+              <Ionicons
+                name={focused ? icon : (`${icon}-outline` as const)}
+                size={23}
+                color={color}
+              />
             ),
           }}
         />

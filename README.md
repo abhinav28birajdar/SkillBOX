@@ -1,6 +1,12 @@
 # SkillBOX
 
-A learning platform built with Expo Router and Supabase. This branch is under integration. See the [verification report](docs/AUDIT.md), [route matrix](docs/routes.md) and [deployment guide](DEPLOYMENT.md) before using it. No signed release is available from this work.
+Learn a skill, join a class or publish a course. SkillBOX runs on Expo Router and Supabase. Choose **Customer** to learn or **Business** to apply to teach. The same account can take courses while an application is under review.
+
+![SkillBOX welcome screen, dark mode Customer and Business options, and sign-in screen](docs/screenshots/skillbox-preview.png)
+
+These are captures of the running web export at phone dimensions. The illustrations, Fraunces and DM Sans are bundled with the app. Recreate the preview with `node scripts/showcase.cjs` after the web setup below.
+
+The [signed Android testing pre-release](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.1) predates this interface. Current changes are under verification. See the [integration audit](docs/AUDIT.md), [route matrix](docs/routes.md) and [deployment guide](DEPLOYMENT.md) before deploying.
 
 ## Development
 
@@ -14,9 +20,13 @@ Use a configured export, Chrome and Node 22. Install the isolated test dependenc
 
 [Compact light layout](docs/screenshots/light-welcome.png) · [Wide dark layout](docs/screenshots/dark-welcome.png)
 
+Run `node tests/web-learning.cjs` with the same setup. The browser test uses isolated accounts, an intercepted Auth and REST transport, and a temporary database running the SQL migrations. It exercises approval, venue discovery, drafts, enrollment, timed quiz restoration, submissions, grading and logout. Live Auth, device push, Storage and email delivery need separate checks.
+
 ## Pilot
 
-After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. An administrator can review a pending application at /admin/dashboard. Sign in again after approval. Use Instructor dashboard to start a course. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
+After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. After approval, select Check application status. Open Instructor dashboard to start a course. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
+
+An approved instructor can share a public training venue from the instructor dashboard. Enter decimal coordinates, preview the location, then confirm publication. Open Training map from Home or Explore to find venues by city. The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and requires an internet connection. No device location permission is requested.
 
 ## License
 

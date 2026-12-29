@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { nextLesson } from "@/components/platform/curriculum";
@@ -48,6 +48,18 @@ export default function Detail() {
       next: nextLesson(lessons, progress),
     };
   }, id);
+  const viewer = user?.id,
+    record = v && !v.own && v.course.status === "published";
+  useEffect(() => {
+    if (!record || !viewer) return;
+    void db
+      .from("recent_courses")
+      .upsert(
+        { student: viewer, course: id, viewed: new Date().toISOString() },
+        { onConflict: "student,course" },
+      )
+      .then(() => undefined);
+  }, [id, viewer, record]);
   return (
     <Page title={v?.course.title || "Course"}>
       {status}
@@ -219,6 +231,18 @@ export default function Detail() {
             </Panel>
           ))}
           <Label title>Reviews</Label>
+          {!v.own && (
+            <Action
+              quiet
+              label="Report course"
+              onPress={() =>
+                router.push({
+                  pathname: "/support",
+                  params: { subject: "Course " + id },
+                })
+              }
+            />
+          )}
           {v.reviews.length === 0 && <Label>No reviews yet.</Label>}
           {v.reviews.map((r) => (
             <Panel key={r.student}>

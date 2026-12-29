@@ -6,6 +6,7 @@ import type { Provider } from "./provider";
 import { useAuth } from "@/context/AuthContext";
 import { Action, Label, Page, Panel, Field } from "./ui";
 import { db } from "@/lib/client";
+import { Artwork } from "./Artwork";
 
 const titles = {
   login: "Welcome back",
@@ -115,7 +116,12 @@ export function Access({
         ? await db.auth.signUp({
             email: addr,
             password,
-            options: { emailRedirectTo: callback() },
+            options: {
+              emailRedirectTo: callback(),
+              data: {
+                account_kind: intent === "teach" ? "business" : "customer",
+              },
+            },
           })
         : await db.auth.signInWithPassword({ email: addr, password });
     if (mode === "login" && error?.code === "email_not_confirmed") {
@@ -131,9 +137,14 @@ export function Access({
     } else router.replace("/");
   }
   return (
-    <Page title={titles[mode]}>
+    <Page
+      title={titles[mode]}
+      hero={mode === "login" ? <Artwork scene={1} compact /> : undefined}
+    >
       <Panel>
-        {mode === "signup" && <Policies />}
+        {mode === "signup" && (
+          <Label title>{intent === "teach" ? "Business" : "Customer"}</Label>
+        )}
         {mode === "signup" && intent === "teach" && (
           <Label>
             After verification, open Profile and select Teach on SkillBOX to
@@ -252,6 +263,7 @@ export function Access({
             />
           </>
         )}
+        {mode === "signup" && <Policies />}
       </Panel>
     </Page>
   );

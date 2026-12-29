@@ -1,54 +1,66 @@
 import { Policies } from "@/components/platform/Policies";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, View } from "react-native";
-import { Page, Panel, Label, Action } from "@/components/platform/ui";
+import { Text, View, Pressable } from "react-native";
+import { Artwork } from "@/components/platform/Artwork";
+import { Page, Label, Action, usePalette } from "@/components/platform/ui";
 const tour = [
   [
     "Learn at your pace",
-    "Explore courses by skill, language and difficulty. Save the ones you want to take later.",
+    "Find a new skill, learn with an instructor and pick up right where you left off.",
   ],
   [
     "Work with your class",
-    "Ask the instructor a question, exchange ideas in a study group and reserve a place in a scheduled class.",
+    "Ask a question, exchange ideas in your study group or reserve a seat in a class.",
   ],
   [
     "Build a record of your work",
-    "Track lessons, submit assignments and earn a certificate when you finish the course. Leaderboard participation is optional.",
+    "Submit assignments, follow your progress and earn a certificate for a completed course.",
   ],
 ];
 export default function Welcome() {
-  const [i, step] = useState(0);
+  const [i, step] = useState(0),
+    c = usePalette();
   return (
-    <Page title={tour[i][0]} back={false}>
-      <Panel>
-        <Image
-          source={require("../assets/images/icon.png")}
-          style={{ width: 100, height: 100, borderRadius: 24 }}
-        />
-        <Label muted>
-          Welcome · {i + 1} of {tour.length}
-        </Label>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          {tour.map(([title], j) => (
+    <Page title={tour[i][0]} back={false} hero={<Artwork scene={i} />}>
+      <Label muted>{tour[i][1]}</Label>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {tour.map(([title], n) => (
             <View
               key={title}
               style={{
-                height: 5,
-                flex: 1,
+                height: 8,
+                width: n === i ? 25 : 8,
                 borderRadius: 6,
-                backgroundColor: j <= i ? "#655ee7" : "#cac9e9",
+                backgroundColor: n === i ? c.accent : c.line,
               }}
             />
           ))}
         </View>
-        <Label>{tour[i][1]}</Label>
-        <Action
-          quiet
-          label={i === tour.length - 1 ? "Review tour" : "Next"}
-          onPress={() => step((i + 1) % tour.length)}
-        />
-      </Panel>
+        <Pressable
+          accessibilityLabel={i === 2 ? "Review tour" : "Next"}
+          accessibilityRole="button"
+          onPress={() => step((i + 1) % 3)}
+          style={{ paddingVertical: 11, paddingHorizontal: 5 }}
+        >
+          <Text
+            style={{
+              color: c.accent,
+              fontFamily: c.bold,
+              fontSize: 16 * c.scale,
+            }}
+          >
+            {i === 2 ? "Review tour" : "Next"} →
+          </Text>
+        </Pressable>
+      </View>
       <Action
         label="Get started"
         onPress={() => router.push("/role-selection")}

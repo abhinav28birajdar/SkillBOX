@@ -12,9 +12,13 @@ import {
   Field,
   Label,
   useRows,
+  MenuRow,
 } from "@/components/platform/ui";
 export default function Account() {
-  const { user, signOut, refresh, checkAccess } = useAuth();
+  const { user, session, signOut, refresh, checkAccess } = useAuth();
+  const business =
+    session?.user.user_metadata?.account_kind === "business" ||
+    user?.role === "teacher";
   const [form, set] = useState(() => {
     const {
       name,
@@ -88,7 +92,47 @@ export default function Account() {
       back={false}
     >
       {status}
+      {user?.username ? (
+        <Panel>
+          <Label title>{user.name}</Label>
+          <Label muted>
+            {business ? "Business" : "Customer"} · @{user.username}
+          </Label>
+          <MenuRow
+            icon="settings-outline"
+            label="Settings and security"
+            onPress={() => router.push("/settings")}
+          />
+          <MenuRow
+            icon="options-outline"
+            label="Learning preferences"
+            onPress={() => router.push("/settings/preferences")}
+          />
+          <MenuRow
+            icon="eye-outline"
+            label="Public profile preview"
+            onPress={() =>
+              router.push({
+                pathname: "/profile/[id]",
+                params: { id: user.id },
+              })
+            }
+          />
+          <MenuRow
+            icon="people-outline"
+            label="Connections"
+            onPress={() => router.push("/connections")}
+          />
+        </Panel>
+      ) : (
+        <Label muted>
+          {business
+            ? "Business setup · Save your profile, then submit your teaching experience for review."
+            : "Customer setup · Choose a username, then personalize your learning."}
+        </Label>
+      )}
       <Panel>
+        <Label title>Personal information</Label>
         {value?.photo && (
           <Image
             source={{ uri: value.photo }}
@@ -144,7 +188,13 @@ export default function Account() {
             if (user?.avatar && user.avatar !== form.avatar)
               await read(db.storage.from("avatars").remove([user.avatar]));
             refresh();
-            router.replace("/home");
+            router.replace(
+              user?.username
+                ? "/home"
+                : business
+                  ? "/account"
+                  : "/settings/preferences",
+            );
           }}
         />
       </Panel>

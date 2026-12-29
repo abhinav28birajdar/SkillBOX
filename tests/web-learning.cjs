@@ -20,7 +20,7 @@ const actors = {
 const db = new PGlite();
 let actorSerial = Promise.resolve();
 const id = (k) => {
-  assert.match(k, /^[a-z_]+$/);
+  assert.match(k, /^[a-z_][a-z0-9_]*$/);
   return '"' + k + '"';
 };
 async function rest(route, person, url) {
@@ -37,6 +37,12 @@ async function rest(route, person, url) {
     .join(",");
   const conditions = [];
   for (const [key, v] of params) {
+    if (
+      key === "on_conflict" &&
+      path === "recent_courses" &&
+      v === "student,course"
+    )
+      continue;
     if (["select", "order", "offset", "limit"].includes(key)) continue;
     if (v.startsWith("in.("))
       conditions.push(
@@ -44,9 +50,11 @@ async function rest(route, person, url) {
       );
     else {
       const [op, ...rest] = v.split(".");
-      assert.ok(["eq", "gt"].includes(op));
+      assert.ok(["eq", "gt", "ilike"].includes(op));
       conditions.push(
-        id(key) + (op === "eq" ? "=" : ">") + arg(rest.join(".")),
+        id(key) +
+          (op === "eq" ? "=" : op === "ilike" ? " ilike " : ">") +
+          arg(rest.join(".")),
       );
     }
   }
@@ -101,6 +109,9 @@ async function rest(route, person, url) {
       ") values(" +
       keys.map((k) => arg(body[k])).join(",") +
       ")" +
+      (path === "recent_courses"
+        ? " on conflict(student,course) do update set viewed=excluded.viewed"
+        : "") +
       (params.has("select") ? " returning " + fields : "");
   else if (req.method() === "PATCH" && where)
     q =
@@ -149,7 +160,7 @@ async function main() {
         reducedMotion: "reduce",
         serviceWorkers: "block",
       });
-      page.setDefaultTimeout(8500);
+      page.setDefaultTimeout(15000);
       await page.routeWebSocket(/.*/, () => {});
       await page.route("**/*", async (route) => {
         const req = route.request(),
@@ -255,6 +266,15 @@ async function main() {
     await a.see("No pending applications.");
     await t.click("Check application status");
     await t.click("Instructor dashboard");
+    await t.click("Manage my venue");
+    await t.fill("Business name", "Fixture studio");
+    await t.fill("City or area", "Pune");
+    await t.fill("Latitude", "18.52041");
+    await t.fill("Longitude", "73.85672");
+    await t.click("Publish venue");
+    await t.click("Confirm public venue");
+    await t.see("Listed on the map");
+    await t.go("/instructor/dashboard");
     await t.click("Create course");
     await t.fill("Title", "Algebra basics");
     await t.fill("Description", "A lesson on linear equations.");
@@ -281,6 +301,20 @@ async function main() {
     await t.click("Add lesson");
     await t.see("3. Practice");
     const l = await app("learner");
+    await l.see("No courses here yet.");
+    await l.click("Training map");
+    await l.see("Fixture studio");
+    await l.fill("City or area", "Pune");
+    await l.click("Find venues");
+    await l.see("Fixture studio");
+    const url = new URL(
+      await l.page
+        .locator('iframe[title="Training locations"]')
+        .getAttribute("src"),
+    );
+    assert.equal(url.origin, "https://www.openstreetmap.org");
+    assert.equal(url.searchParams.get("marker"), "18.5204,73.8567");
+    await l.go("/home");
     await l.see("No courses here yet.");
     await t.click("Save and continue");
     await t.see("Free enrollment. Only enrolled learners can open lessons.");

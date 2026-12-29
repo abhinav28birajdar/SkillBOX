@@ -1,4 +1,5 @@
 import { register } from "@/components/platform/push";
+import { TwoFactor } from "@/components/platform/TwoFactor";
 import { openNotice } from "@/components/platform/openNotice";
 import { Erase } from "@/components/platform/Erase";
 import { reminderId, eventId } from "@/components/platform/history";
@@ -34,6 +35,7 @@ function Root() {
     accessDenied,
     restoreError,
     retryRestore,
+    factorIds,
   } = useAuth();
   const owner = user?.username ? user.id : undefined;
   const [confirmReset, askReset] = useState(false);
@@ -206,6 +208,7 @@ function Root() {
         </Label>
       </Page>
     );
+  if (session && factorIds.length) return <TwoFactor ids={factorIds} />;
   if (!loading && restoreError)
     return (
       <Page title="Couldn’t restore your session" back={false}>
