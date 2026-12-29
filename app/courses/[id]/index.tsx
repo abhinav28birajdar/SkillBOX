@@ -115,7 +115,10 @@ export default function Detail() {
               </Panel>
             )}
             {v.own ? (
-              <Label>{v.roster.length} learners</Label>
+              <Label>
+                {v.roster.length}{" "}
+                {v.roster.length === 1 ? "learner" : "learners"}
+              </Label>
             ) : v.enrolled ? (
               <>
                 {v.next ? (

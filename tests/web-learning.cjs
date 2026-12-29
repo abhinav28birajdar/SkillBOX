@@ -1,0 +1,352 @@
+const { chromium } = require("playwright-core"),
+  { PGlite } = require("@electric-sql/pglite"),
+  { randomUUID } = require("crypto"),
+  fs = require("fs"),
+  assert = require("assert/strict");
+const local = require("connect")();
+local.use(require("serve-static")("dist"));
+local.use((q, r) => {
+  r.setHeader("Content-Type", "text/html");
+  fs.createReadStream("dist/index.html").pipe(r);
+});
+// All browser requests stay on loopback or are intercepted in the test.
+// SQL is performed by the application role in an isolated in-memory database.
+// This exercises real screens and RLS, not hosted Auth, PostgREST or Realtime.
+const actors = {
+  admin: randomUUID(),
+  teacher: randomUUID(),
+  learner: randomUUID(),
+};
+const db = new PGlite();
+let actorSerial = Promise.resolve();
+const id = (k) => {
+  assert.match(k, /^[a-z_]+$/);
+  return '"' + k + '"';
+};
+async function rest(route, person, url) {
+  const params = url.searchParams,
+    req = route.request(),
+    path = url.pathname.slice(9),
+    body = req.postDataJSON() || {},
+    values = [],
+    arg = (v) => "$" + values.push(v);
+  const rpc = path.startsWith("rpc/");
+  const fields = (params.get("select") || "*")
+    .split(",")
+    .map((k) => (k === "*" ? "*" : id(k)))
+    .join(",");
+  const conditions = [];
+  for (const [key, v] of params) {
+    if (["select", "order", "offset", "limit"].includes(key)) continue;
+    if (v.startsWith("in.("))
+      conditions.push(
+        id(key) + " in (" + v.slice(4, -1).split(",").map(arg).join(",") + ")",
+      );
+    else {
+      const [op, ...rest] = v.split(".");
+      assert.ok(["eq", "gt"].includes(op));
+      conditions.push(
+        id(key) + (op === "eq" ? "=" : ">") + arg(rest.join(".")),
+      );
+    }
+  }
+  const where = conditions.length ? " where " + conditions.join(" and ") : "";
+  const order = params.has("order")
+    ? " order by " +
+      params
+        .get("order")
+        .split(",")
+        .map(
+          (k) => id(k.split(".")[0]) + (k.includes(".desc") ? " desc" : " asc"),
+        )
+        .join(",")
+    : "";
+  const limit = params.has("limit")
+    ? " limit " + Number(params.get("limit"))
+    : "";
+  const keys = Object.keys(body);
+  let q;
+  if (rpc) {
+    const name = path.slice(4);
+    assert.ok(
+      [
+        "person",
+        "moderate",
+        "publish_course",
+        "add_lesson",
+        "enroll",
+        "checkpoint",
+        "grade",
+        "submit_work",
+        "append_note",
+        "create_assessment",
+        "assessment",
+      ].includes(name),
+      name,
+    );
+    q =
+      "select * from public." +
+      id(name) +
+      "(" +
+      keys.map((k) => id(k) + "=>" + arg(body[k])).join(",") +
+      ")";
+  } else if (req.method() === "GET")
+    q = "select " + fields + " from " + id(path) + where + order + limit;
+  else if (req.method() === "POST")
+    q =
+      "insert into " +
+      id(path) +
+      "(" +
+      keys.map(id).join(",") +
+      ") values(" +
+      keys.map((k) => arg(body[k])).join(",") +
+      ")" +
+      (params.has("select") ? " returning " + fields : "");
+  else if (req.method() === "PATCH" && where)
+    q =
+      "update " +
+      id(path) +
+      " set " +
+      keys.map((k) => id(k) + "=" + arg(body[k])).join(",") +
+      where +
+      (params.has("select") ? " returning " + fields : "");
+  else throw Error("unsupported operation");
+  const task = actorSerial.then(async () => {
+    await db.exec(
+      "reset role;set role authenticated;set request.jwt.claim.sub='" +
+        actors[person] +
+        "'",
+    );
+    return (await db.query(q, values)).rows;
+  });
+  actorSerial = task.catch(() => {});
+  const rows = await task;
+  if (rpc && path !== "rpc/person")
+    return Object.values(rows[0] || {})[0] ?? null;
+  if (req.headers().accept?.includes("object")) return rows[0] ?? null;
+  return rows;
+}
+async function main() {
+  await (await import("./fixture.mjs")).migrateFixture(db);
+  for (const [person, uid] of Object.entries(actors)) {
+    await db.query("insert into auth.users values($1,'{}')", [uid]);
+    await db.query(
+      "update profiles set username=$1,name=$1,role=$2 where id=$3",
+      [person, person === "admin" ? "admin" : "student", uid],
+    );
+  }
+  const server = local.listen(0, "127.0.0.1");
+  await require("node:events").once(server, "listening");
+  const baseURL = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  let current;
+  const errors = [];
+  try {
+    async function app(person) {
+      const page = await browser.newPage({
+        baseURL,
+        viewport: { width: 420, height: 830 },
+        reducedMotion: "reduce",
+        serviceWorkers: "block",
+      });
+      page.setDefaultTimeout(8500);
+      await page.routeWebSocket(/.*/, () => {});
+      await page.route("**/*", async (route) => {
+        const req = route.request(),
+          url = new URL(req.url());
+        if (url.origin === baseURL) return route.continue();
+        if (!/^[a-z0-9]+\.supabase\.co$/.test(url.hostname))
+          return route.abort();
+        const reply = (payload, status = 200) =>
+          route.fulfill({
+            status,
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Headers": "*",
+              "Access-Control-Allow-Methods":
+                "POST, GET, PATCH, DELETE, OPTIONS",
+            },
+            contentType: "application/json",
+            body: JSON.stringify(payload),
+          });
+        if (req.method() === "OPTIONS") return reply({});
+        if (url.pathname.endsWith("/settings")) return reply({ external: {} });
+        const user = {
+          id: actors[person],
+          email: person + "@example.invalid",
+          role: "authenticated",
+          email_confirmed_at: new Date().toISOString(),
+          user_metadata: {},
+        };
+        if (url.pathname === "/auth/v1/token")
+          return reply({
+            user,
+            expires_in: 3599,
+            access_token: "test-only-" + person,
+            refresh_token: "local-only",
+            token_type: "bearer",
+          });
+        if (url.pathname === "/auth/v1/user") return reply(user);
+        if (url.pathname === "/auth/v1/logout") return reply({});
+        if (!url.pathname.startsWith("/rest/v1/")) return route.abort();
+        try {
+          if (req.headers().authorization !== "Bearer test-only-" + person)
+            throw Error("missing test actor");
+          return await reply(await rest(route, person, url));
+        } catch (e) {
+          errors.push([url.pathname, e.message.slice(0, 130)]);
+          return reply({ message: "fixture query error" }, 400);
+        }
+      });
+      page.on("console", (m) => {
+        if (m.type() === "error")
+          console.log(
+            "Error in UI",
+            m
+              .text()
+              .replace(/(https?:\/\/\S+|sb_publishable_\S+)/g, "url")
+              .slice(0, 300),
+          );
+      });
+      page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
+      const act = {
+        page,
+        go: async (url) => {
+          current = page;
+          await page.goto(url);
+        },
+        see: async (label) => {
+          current = page;
+          await page.getByText(label, { exact: true }).last().waitFor();
+          console.log(person, "saw", label);
+        },
+        click: async (name) => {
+          current = page;
+          await page.getByRole("button", { name, exact: true }).last().click();
+          console.log(person, "pressed", name);
+        },
+        fill: async (k, v) => {
+          current = page;
+          await page.getByLabel(k, { exact: true }).last().fill(v);
+        },
+      };
+      await act.go("/login");
+      await act.fill("Email", person + "@example.invalid");
+      await act.fill("Password", "only-for-local-ui");
+      await act.click("Sign in");
+      await act.see("Hello, " + person);
+      await page.reload();
+      await act.see("Hello, " + person);
+      return act;
+    }
+    const t = await app("teacher");
+    await t.go("/account");
+    await t.fill(
+      "Describe your teaching experience",
+      "I have taught math for five years.",
+    );
+    await t.click("Apply");
+    await t.see("pending");
+    const a = await app("admin");
+    await a.go("/admin/dashboard");
+    await a.fill("Review reason", "Reviewed credentials");
+    await a.click("Mark approved");
+    await a.click("Confirm approved");
+    await a.see("No pending applications.");
+    await t.click("Check application status");
+    await t.click("Instructor dashboard");
+    await t.click("Create course");
+    await t.fill("Title", "Algebra basics");
+    await t.fill("Description", "A lesson on linear equations.");
+    await t.click("Save draft and exit");
+    await t.click("Continue draft");
+    await t.click("Save and continue");
+    await t.fill("Module", "Section A");
+    await t.fill("Lesson title", "Intro");
+    await t.fill("Content or instructions", "Read about the variable x.");
+    await t.click("Add lesson");
+    await t.see("1. Intro");
+    await t.click("quiz");
+    await t.fill("Lesson title", "Variables");
+    await t.fill("Content or instructions", "Choose a number.");
+    await t.fill("Minutes allowed (0 for untimed)", "5");
+    await t.fill("Question", "Which is larger?");
+    await t.fill("Choices, one per line", "Four\nThree");
+    await t.fill("Correct choice number (starts at 1)", "1");
+    await t.click("Save quiz to draft");
+    await t.see("2. Variables");
+    await t.click("assignment");
+    await t.fill("Lesson title", "Practice");
+    await t.fill("Content or instructions", "Solve x + 1 = 4.");
+    await t.click("Add lesson");
+    await t.see("3. Practice");
+    const l = await app("learner");
+    await l.see("No courses here yet.");
+    await t.click("Save and continue");
+    await t.see("Free enrollment. Only enrolled learners can open lessons.");
+    await t.click("Save and continue");
+    await t.see("4 of 5 · Preview");
+    await t.click("Save and continue");
+    await t.click("Publish course");
+    await t.see("0 learners");
+    await l.click("Refresh");
+    await l.see("Algebra basics");
+    await l.click("View course");
+    await l.click("Enroll for free");
+    await l.click("Confirm free enrollment");
+    await l.click("Start course");
+    await l.see("Read about the variable x.");
+    await l.click("Mark complete");
+    await l.see("✓ Completed");
+    await l.click("Next · Variables");
+    await l.click("Start quiz");
+    await l.click("Four");
+    await l.see("Question 1 of 1 · 1 saved");
+    await l.page.reload();
+    await l.see("Question 1 of 1 · 1 saved");
+    await l.click("Submit quiz");
+    await l.see("✓ Completed");
+    await l.click("Next · Practice");
+    await l.fill("Your solution", "x is three.");
+    await l.click("Submit work");
+    await l.see("x is three. · Awaiting review");
+    await t.page.reload();
+    await t.see("1 learner");
+    await t.click("Practice");
+    await t.see("x is three.");
+    await t.fill("Score out of 100", "90");
+    await t.fill("Feedback", "Correct answer");
+    await t.click("Submit grade");
+    await t.see("90/100 · Correct answer");
+    await l.page.reload();
+    await l.see("x is three. · 90 Correct answer");
+    await l.go("/learning");
+    await l.see("Algebra basics");
+    await l.see("✓ Completed");
+    await l.go("/account");
+    await l.click("Sign out");
+    await l.see("Learn at your pace");
+    await l.page.reload();
+    await l.see("Learn at your pace");
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS local multi-account UI with isolated Auth transport and PGlite migrations",
+    );
+  } catch (e) {
+    console.log("Errors", errors.slice(0, 5));
+    console.log(
+      "Last screen",
+      new URL(current.url()).pathname,
+      (await current.locator("body").innerText()).slice(-600),
+    );
+    throw e;
+  } finally {
+    await browser.close();
+    server.close();
+    await db.close();
+  }
+}
+main().catch((e) => {
+  console.error(e.message.slice(0, 350));
+  process.exitCode = 1;
+});

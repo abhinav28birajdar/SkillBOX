@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -12,6 +12,17 @@ const { outputText } = ts.transpileModule(src, {
 });
 const exports = {};
 const colors = [];
+test("no Expo Router screen shares a name with a nested navigator", () => {
+  for (const entry of readdirSync("app", { recursive: true })) {
+    if (!entry.endsWith(".tsx")) continue;
+    const route = "app/" + entry.slice(0, -4);
+    assert.ok(
+      !existsSync(route + "/_layout.tsx"),
+      "Move the duplicate route into " + route + "/index.tsx",
+    );
+  }
+  assert.ok(existsSync("app/lessons/[id]/quiz/index.tsx"));
+});
 function load(id) {
   if (id === "react-native")
     return {
