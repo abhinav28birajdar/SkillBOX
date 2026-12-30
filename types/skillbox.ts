@@ -1,6 +1,24 @@
 // Generated from the migrated PostgreSQL catalog by npm run types:db.
 export type Row<T extends keyof Tables> = Tables[T]["Row"];
 type Tables = {
+  announcements: {
+    Row: {
+      id: string;
+      course: string;
+      author: string;
+      body: string;
+      created_at: string;
+    };
+    Insert: {
+      id?: string;
+      course: string;
+      author?: string;
+      body: string;
+      created_at?: string;
+    };
+    Update: Partial<Tables["announcements"]["Insert"]>;
+    Relationships: [];
+  };
   applications: {
     Row: {
       student: string;
@@ -169,6 +187,7 @@ type Tables = {
       body: string;
       created_at: string;
       removed: boolean;
+      parent: string | null;
     };
     Insert: {
       id?: string;
@@ -177,6 +196,7 @@ type Tables = {
       body: string;
       created_at?: string;
       removed?: boolean;
+      parent?: string | null;
     };
     Update: Partial<Tables["group_posts"]["Insert"]>;
     Relationships: [];
@@ -299,6 +319,7 @@ type Tables = {
       class_id: string | null;
       assignment: string | null;
       milestone: boolean;
+      announcement: string | null;
     };
     Insert: {
       id?: string;
@@ -311,6 +332,7 @@ type Tables = {
       class_id?: string | null;
       assignment?: string | null;
       milestone?: boolean;
+      announcement?: string | null;
     };
     Update: Partial<Tables["notifications"]["Insert"]>;
     Relationships: [];
@@ -699,6 +721,7 @@ export type Database = {
         Args: { lid: string; sid: string; points: number; comments: string };
         Returns: undefined;
       };
+      group_directory: { Args: { gid: string }; Returns: string };
       handle_ticket: {
         Args: { ticket: string; resolution: string; explanation: string };
         Returns: undefined;
@@ -765,6 +788,7 @@ export type Database = {
         Args: { lid: string; response: string };
         Returns: undefined;
       };
+      syllabus: { Args: { cid: string }; Returns: string };
       thread_summary: {
         Args: {};
         Returns: { tid: string; unread: number; latest: string | null }[];

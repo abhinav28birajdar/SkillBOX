@@ -1,9 +1,15 @@
-import { useState } from "react";
-import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { db, read } from "@/lib/client";
 import { Page, Label, Panel, Field, Action, MenuRow, useRows } from "./ui";
-import { Artwork } from "./Artwork";
+import {
+  CourseCard,
+  FocusCard,
+  Filters,
+  Tools,
+  SearchBox,
+} from "./DiscoveryCards";
 import { escapeLike, interests, recentSearch } from "./discovery";
 export function Catalog({
   mode,
@@ -14,7 +20,9 @@ export function Catalog({
     id = user!.id;
   const [category, choose] = useState(""),
     [language, languageSet] = useState(""),
-    [difficulty, level] = useState(""),
+    [shelf, changeShelf] = useState("All"),
+    [expanded, expand] = useState(false),
+    [historyWarning, warn] = useState(""),
     [sort, order] = useState(false),
     [filters, apply] = useState({ category: "", language: "", difficulty: "" });
   const history = useRows(
@@ -50,6 +58,34 @@ export function Catalog({
   const [term, type] = useState(""),
     [search, set] = useState(""),
     [page, go] = useState(0);
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  useEffect(() => {
+    if (mode === "Explore" && typeof q === "string") {
+      type(q.slice(0, 80));
+      set(q.trim().slice(0, 80));
+      go(0);
+    }
+  }, [mode, q]);
+  async function submitSearch() {
+    apply({ ...filters, category: category.trim(), language: language.trim() });
+    set(term.trim());
+    go(0);
+    expand(false);
+    warn("");
+    if (term.trim() && history.value)
+      try {
+        await read(
+          db
+            .from("preferences")
+            .upsert({ owner: id, recent: recentSearch(term, history.value) }),
+        );
+        history.refresh();
+      } catch {
+        warn(
+          "Search history could not be saved. You can still browse the results.",
+        );
+      }
+  }
   const { value, status, refresh } = useRows(
     async () => {
       const [enrolled, saved, progress, unread] = await Promise.all([
@@ -65,6 +101,23 @@ export function Catalog({
         ),
         read(db.from("notifications").select("id").eq("seen", false)),
       ]);
+      const complete = new Set(
+        mode === "My Learning"
+          ? (
+              await read(
+                db
+                  .from("certificates")
+                  .select("course")
+                  .eq("student", id)
+                  .is("revoked_at", null),
+              )
+            ).map((c) => c.course)
+          : [],
+      );
+      const matching = enrolled.filter(
+        (e) =>
+          shelf === "All" || complete.has(e.course) === (shelf === "Completed"),
+      );
       let query = db
         .from("courses")
         .select("*")
@@ -73,7 +126,7 @@ export function Catalog({
       if (mode === "Teaching") query = query.eq("teacher", id);
       else if (mode !== "My Learning") query = query.eq("status", "published");
       if (
-        (mode === "My Learning" && !enrolled.length) ||
+        (mode === "My Learning" && !matching.length) ||
         (mode === "Wishlist" && !saved.length)
       )
         return {
@@ -88,24 +141,25 @@ export function Catalog({
       if (mode === "My Learning" || mode === "Wishlist")
         query = query.in(
           "id",
-          (mode === "Wishlist" ? saved : enrolled).map((e) => e.course),
+          (mode === "Wishlist" ? saved : matching).map((e) => e.course),
         );
       if (search) query = query.ilike("title", "%" + escapeLike(search) + "%");
       const rows = await read(query.range(page * 15, page * 15 + 15));
-      const complete = new Set(
-        mode === "My Learning"
-          ? (
-              await read(
-                db.from("certificates").select("course").eq("student", id),
-              )
-            ).map((c) => c.course)
-          : [],
-      );
       return { rows, progress: progress[0], unread: unread.length, complete };
     },
-    JSON.stringify([id, mode, search, page, filters, sort]),
+    JSON.stringify([id, mode, search, page, filters, sort, shelf]),
     "progress",
     "student=eq." + id,
+  );
+  const resume = mode === "Home" ? value?.progress?.lesson : undefined;
+  const currentLesson = useRows(
+    async () =>
+      resume
+        ? read(
+            db.from("lessons").select("title").eq("id", resume).maybeSingle(),
+          )
+        : null,
+    resume || "none",
   );
   return (
     <Page
@@ -113,95 +167,107 @@ export function Catalog({
       back={mode === "Teaching" || mode === "Wishlist"}
     >
       {mode === "Teaching" && (
-        <Action
-          quiet
-          label="Analytics"
-          onPress={() => router.push("/instructor/analytics")}
-        />
-      )}
-      {mode === "Teaching" && (
         <>
-          <MenuRow
-            icon="location-outline"
-            label="Manage my venue"
-            onPress={() => router.push("/instructor/venue")}
+          <Tools
+            items={[
+              ["stats-chart-outline", "Analytics", "/instructor/analytics"],
+              ["people-outline", "Students", "/instructor/students"],
+              ["location-outline", "Manage my venue", "/instructor/venue"],
+            ]}
           />
-          <Action
-            quiet
-            label="Students"
-            onPress={() => router.push("/instructor/students")}
-          />
-          <Action
-            quiet
-            label="Course insights"
-            onPress={() => router.push("/instructor/course-insights")}
-          />
-          <Action
-            quiet
-            label="Course questions"
-            onPress={() => router.push("/instructor/qa")}
-          />
-          <Action
-            quiet
-            label="Revenue"
-            onPress={() => router.push("/instructor/revenue")}
-          />
+          <Panel>
+            <MenuRow
+              icon="pie-chart-outline"
+              label="Course insights"
+              onPress={() => router.push("/instructor/course-insights")}
+            />
+            <MenuRow
+              icon="help-circle-outline"
+              label="Course questions"
+              onPress={() => router.push("/instructor/qa")}
+            />
+            <MenuRow
+              icon="document-text-outline"
+              label="Assignment review"
+              onPress={() =>
+                router.push({
+                  pathname: "/assignments",
+                  params: { teach: "1" },
+                })
+              }
+            />
+            <MenuRow
+              icon="wallet-outline"
+              label="Revenue"
+              onPress={() => router.push("/instructor/revenue")}
+            />
+          </Panel>
         </>
       )}
       {mode === "My Learning" && (
-        <Action
-          quiet
-          label="Study history"
-          onPress={() => router.push("/progress")}
-        />
+        <>
+          <Tools
+            items={[
+              ["time-outline", "Study history", "/progress"],
+              ["document-text-outline", "Assignments", "/assignments"],
+              ["ribbon-outline", "Certificates", "/certificates"],
+            ]}
+          />
+          <Filters
+            options={["All", "In progress", "Completed"]}
+            selected={shelf}
+            onSelect={(k) => {
+              changeShelf(k);
+              go(0);
+            }}
+          />
+        </>
       )}
       {status}
       {mode === "Home" && (
         <>
-          <Artwork compact />
+          <SearchBox
+            label="Search courses"
+            value={term}
+            change={type}
+            submit={() =>
+              router.push({ pathname: "/explore", params: { q: term.trim() } })
+            }
+            placeholder="What do you want to learn?"
+          />
+          {value && (
+            <FocusCard
+              lesson={value.progress?.lesson}
+              completed={value.progress?.completed}
+              seconds={value.progress?.seconds}
+              title={currentLesson.value?.title}
+            />
+          )}
+          <Tools
+            items={[
+              ["sparkles-outline", "Explore skills", "/skills"],
+              ["map-outline", "Training map", "/map"],
+              ["people-outline", "Community", "/community"],
+            ]}
+          />
+          {user?.role === "teacher" && (
+            <Action
+              label="Instructor dashboard"
+              onPress={() => router.push("/instructor/dashboard")}
+            />
+          )}
           <Panel>
             <MenuRow
-              icon="compass-outline"
-              label="Explore skills"
-              hint="Topics, trends and recent courses"
-              onPress={() => router.push("/skills")}
+              label={"Notifications · " + (value?.unread ?? "…")}
+              icon="notifications-outline"
+              onPress={() => router.push("/notifications")}
             />
             <MenuRow
-              icon="map-outline"
-              label="Training map"
-              hint="Find a business by city"
-              onPress={() => router.push("/map")}
-            />
-            <MenuRow
-              icon="people-outline"
-              label="Community"
-              onPress={() => router.push("/community")}
+              label="Upcoming classes"
+              icon="calendar-outline"
+              onPress={() => router.push("/classes")}
             />
           </Panel>
-          <Action
-            label={"Notifications · " + (value?.unread ?? "…")}
-            quiet
-            onPress={() => router.push("/notifications")}
-          />
-          {value?.progress && (
-            <Panel>
-              <Label title>Continue learning</Label>
-              <Action
-                label={"Resume at " + value.progress.seconds + "s"}
-                onPress={() =>
-                  router.push({
-                    pathname: "/lessons/[id]/video",
-                    params: { id: value.progress.lesson },
-                  })
-                }
-              />
-            </Panel>
-          )}
-          <Action
-            quiet
-            label="Upcoming classes"
-            onPress={() => router.push("/classes")}
-          />
           {picks.status}
           {picks.value?.map((p) => (
             <Panel key={p.term}>
@@ -230,69 +296,82 @@ export function Catalog({
           onPress={() => router.push("/instructor/courses/create")}
         />
       )}
+
       {mode === "Explore" && (
-        <Panel>
-          <MenuRow
-            icon="map-outline"
-            label="Training map"
-            onPress={() => router.push("/map")}
-          />
-          <MenuRow
-            icon="library-outline"
-            label="Skill library"
-            onPress={() => router.push("/skills")}
-          />
-          <Field
+        <>
+          <SearchBox
             label="Course title"
-            maxLength={80}
             value={term}
-            onChangeText={type}
+            change={type}
+            submit={() => void submitSearch()}
+            placeholder="Search course titles"
           />
-          <Field
-            label="Category or skill"
-            value={category}
-            onChangeText={choose}
+          <Filters
+            options={["All levels", "Beginner", "Intermediate", "Advanced"]}
+            selected={filters.difficulty || "All levels"}
+            onSelect={(s) => {
+              apply({ ...filters, difficulty: s === "All levels" ? "" : s });
+              go(0);
+            }}
           />
-          <Field label="Language" value={language} onChangeText={languageSet} />
-          <Field label="Difficulty" value={difficulty} onChangeText={level} />
+          <Tools
+            items={[
+              ["bookmark-outline", "Bookmarks", "/bookmarks"],
+              ["map-outline", "Training map", "/map"],
+              ["library-outline", "Skill library", "/skills"],
+            ]}
+          />
           <Action
             quiet
-            label={sort ? "Order · A to Z" : "Order · newest first"}
-            onPress={() => {
-              order(!sort);
-              go(0);
-            }}
+            label={expanded ? "Close filters" : "More filters"}
+            onPress={() => expand(!expanded)}
           />
-          <Action
-            label="Search"
-            onPress={async () => {
-              apply({
-                category: category.trim(),
-                language: language.trim(),
-                difficulty: difficulty.trim(),
-              });
-              set(term.trim());
-              go(0);
-              if (term.trim() && history.value) {
-                await read(
-                  db.from("preferences").upsert({
-                    owner: id,
-                    recent: recentSearch(term, history.value),
-                  }),
-                );
-                history.refresh();
-              }
-            }}
-          />
+          {expanded && (
+            <Panel>
+              <Field
+                label="Category or skill"
+                value={category}
+                onChangeText={choose}
+              />
+              <Field
+                label="Language"
+                value={language}
+                onChangeText={languageSet}
+              />
+              <Action
+                quiet
+                label={sort ? "Order · A to Z" : "Order · newest first"}
+                onPress={() => {
+                  order(!sort);
+                  go(0);
+                }}
+              />
+              <Action label="Apply filters" onPress={submitSearch} />
+              <Action
+                quiet
+                label="Reset search"
+                onPress={() => {
+                  choose("");
+                  languageSet("");
+                  type("");
+                  set("");
+                  apply({ category: "", language: "", difficulty: "" });
+                  order(false);
+                  go(0);
+                  expand(false);
+                }}
+              />
+            </Panel>
+          )}
           {history.status}
-          {!!history.value?.length && (
-            <>
+          {!!history.value?.length && expanded && (
+            <Panel>
               <Label muted>Recent searches</Label>
               {history.value.map((t) => (
-                <Action
+                <MenuRow
                   key={t}
+                  icon="time-outline"
                   label={t}
-                  quiet
                   onPress={() => {
                     type(t);
                     set(t);
@@ -315,54 +394,47 @@ export function Catalog({
                   history.refresh();
                 }}
               />
-            </>
+            </Panel>
           )}
-          <Action
-            quiet
-            label="Find instructors"
-            onPress={() => router.push("/creators")}
-          />
-          <Action
-            quiet
-            label="Learning goals"
-            onPress={() => router.push("/learning-paths")}
-          />
-          <Action
-            quiet
-            label="Wishlist"
-            onPress={() => router.push("/wishlist")}
-          />
+          {!!historyWarning && <Label muted>{historyWarning}</Label>}
+          <Label title>
+            {search ? "Results for “" + search + "”" : "Browse courses"}
+          </Label>
+        </>
+      )}
+      {value?.rows.length === 0 && (
+        <Panel>
+          <Label>No courses here yet.</Label>
+          {mode === "My Learning" || mode === "Wishlist" ? (
+            <Action
+              quiet
+              label="Browse courses"
+              onPress={() => router.push("/explore")}
+            />
+          ) : mode === "Explore" ? (
+            <Label muted>Try a different title or clear your filters.</Label>
+          ) : null}
         </Panel>
       )}
-      {value?.rows.length === 0 && <Label>No courses here yet.</Label>}
-      {value?.rows.slice(0, 15).map((c) => (
-        <Panel key={c.id}>
-          <Label muted>
-            {[c.category, c.difficulty, c.language].filter(Boolean).join(" · ")}
-          </Label>
-          <Label title>{c.title}</Label>
-          {mode === "My Learning" && (
-            <Label>
-              {value.complete.has(c.id) ? "✓ Completed" : "In progress"}
-            </Label>
-          )}
-          {mode === "Teaching" && <Label>{c.status}</Label>}
-          <Label>{c.description}</Label>
-          <Action
-            label={c.status === "draft" ? "Continue draft" : "View course"}
-            onPress={() =>
-              router.push(
-                c.status === "draft"
-                  ? {
-                      pathname: "/instructor/courses/create",
-                      params: { id: c.id },
-                    }
-                  : { pathname: "/courses/[id]", params: { id: c.id } },
-              )
-            }
-          />
-        </Panel>
+      {value?.rows.slice(0, 15).map((course) => (
+        <CourseCard
+          key={course.id}
+          course={course}
+          manage={mode === "Teaching"}
+          completed={
+            mode === "My Learning" ? value.complete.has(course.id) : undefined
+          }
+        />
       ))}
+      {mode === "Explore" && (
+        <Tools
+          items={[
+            ["person-outline", "Find instructors", "/creators"],
+            ["trail-sign-outline", "Learning goals", "/learning-paths"],
+            ["heart-outline", "Wishlist", "/wishlist"],
+          ]}
+        />
+      )}
       {page > 0 && <Action label="Previous" onPress={() => go(page - 1)} />}
       {value && value.rows.length > 15 && (
         <Action label="Next" onPress={() => go(page + 1)} />

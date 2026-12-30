@@ -1,32 +1,19 @@
-import { Link, Stack } from "expo-router";
-import { StyleSheet } from "react-native";
-
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-
+import { router } from "expo-router";
+import { Page, Panel, Label, Action } from "@/components/platform/ui";
+import { Artwork } from "@/components/platform/Artwork";
 export default function NotFoundScreen() {
   return (
-    <>
-      <Stack.Screen options={{ title: "Oops!" }} />
-      <ThemedView style={styles.container}>
-        <ThemedText type="title">This screen does not exist.</ThemedText>
-        <Link href="/" style={styles.link}>
-          <ThemedText type="link">Go to home screen!</ThemedText>
-        </Link>
-      </ThemedView>
-    </>
+    <Page
+      title="Page not found"
+      back={false}
+      hero={<Artwork scene={1} compact />}
+    >
+      <Panel>
+        <Label muted>
+          404 · This link may be incomplete or the page may have moved.
+        </Label>
+        <Action label="Go to Home" onPress={() => router.replace("/")} />
+      </Panel>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-});

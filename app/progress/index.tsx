@@ -49,6 +49,16 @@ export default function Progress() {
       {status}
       <Panel>
         <Action
+          label="Focus timer"
+          quiet
+          onPress={() => router.push("/learning/study-timer")}
+        />
+        <Action
+          label="Assignments and quiz results"
+          quiet
+          onPress={() => router.push("/assignments")}
+        />
+        <Action
           label="Bookmarks"
           quiet
           onPress={() => router.push("/bookmarks")}

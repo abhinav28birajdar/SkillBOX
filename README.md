@@ -2,6 +2,10 @@
 
 Learn a skill, join a class or publish a course. SkillBOX runs on Expo Router and Supabase. Choose **Customer** to learn or **Business** to apply to teach. The same account can take courses while an application is under review.
 
+![SkillBOX Home, dark mode course discovery and a learner’s course progress](docs/screenshots/learning-preview.png)
+
+These phone-sized screenshots show the running web app with a local test learner and class. The test data stays in an isolated database.
+
 ![SkillBOX welcome screen, dark mode Customer and Business options, and sign-in screen](docs/screenshots/skillbox-preview.png)
 
 These are captures of the running web export at phone dimensions. The illustrations, Fraunces and DM Sans are bundled with the app. Recreate the preview with `node scripts/showcase.cjs` after the web setup below.
@@ -20,7 +24,7 @@ Use a configured export, Chrome and Node 22. Install the isolated test dependenc
 
 [Compact light layout](docs/screenshots/light-welcome.png) · [Wide dark layout](docs/screenshots/dark-welcome.png)
 
-Run `node tests/web-learning.cjs` with the same setup. The browser test uses isolated accounts, an intercepted Auth and REST transport, and a temporary database running the SQL migrations. It exercises approval, venue discovery, drafts, enrollment, timed quiz restoration, submissions, grading and logout. Live Auth, device push, Storage and email delivery need separate checks.
+Run `node tests/web-learning.cjs` with the same setup. The browser test uses isolated accounts, an intercepted Auth and REST transport, and a temporary database running the SQL migrations. It exercises approval, venue discovery, drafts, enrollment, timed quiz restoration, submissions, grading, class announcements, group discussions and logout. Set `SKILLBOX_LIVE_MAP=1` to check the OpenStreetMap marker and tiles over the network. To recreate both previews, set `SCREENSHOT_DIR` to `.cache/review` for both browser tests and then run `node scripts/showcase.cjs` with the same setting. Live Auth, device push, Storage and email delivery need separate checks.
 
 ## Pilot
 

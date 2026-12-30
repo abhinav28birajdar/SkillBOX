@@ -12,8 +12,13 @@ export async function openNotice(owner: string, input: unknown) {
       .eq("id", id)
       .single(),
   );
-  const { thread, course, class_id, assignment, milestone } = notice;
-  if (thread)
+  const { thread, course, class_id, assignment, milestone, announcement } =
+    notice;
+  if (announcement)
+    await read(
+      db.from("announcements").select("id").eq("id", announcement).single(),
+    );
+  else if (thread)
     await read(db.from("threads").select("id").eq("id", thread).single());
   else if (class_id)
     await read(
@@ -33,7 +38,9 @@ export async function openNotice(owner: string, input: unknown) {
       .single(),
   );
   if ((await db.auth.getSession()).data.session?.user.id !== owner) return;
-  if (thread)
+  if (announcement)
+    router.push({ pathname: "/announcements", params: { item: announcement } });
+  else if (thread)
     router.push({
       pathname: "/messages/[threadId]",
       params: { threadId: thread },

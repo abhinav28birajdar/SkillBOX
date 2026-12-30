@@ -25,18 +25,16 @@ export default function Connections() {
           .range(page * 12, page * 12 + 12),
       );
       const list = await Promise.all(
-        links
-          .slice(0, 12)
-          .map(async (link) => ({
-            link,
-            person: (
-              await read(
-                db.rpc("person", {
-                  person_id: incoming ? link.follower : link.member,
-                }),
-              )
-            )[0],
-          })),
+        links.slice(0, 12).map(async (link) => ({
+          link,
+          person: (
+            await read(
+              db.rpc("person", {
+                person_id: incoming ? link.follower : link.member,
+              }),
+            )
+          )[0],
+        })),
       );
       return { list, more: links.length > 12 };
     },

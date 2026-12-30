@@ -1,5 +1,7 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePalette } from "@/components/platform/ui";
 const items = [
   ["home", "Home", "home"],
@@ -10,6 +12,7 @@ const items = [
 ] as const;
 export default function Layout() {
   const c = usePalette();
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -19,9 +22,13 @@ export default function Layout() {
         tabBarStyle: {
           backgroundColor: c.card,
           borderTopColor: c.line,
-          paddingTop: 6,
+          paddingTop: 8,
+          height: 72 + bottom,
+          paddingBottom: 8 + bottom,
         },
         tabBarLabelStyle: { fontFamily: c.bold, fontSize: 11 },
+        tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: "below-icon",
       }}
     >
       {items.map(([name, title, icon]) => (
@@ -31,11 +38,20 @@ export default function Layout() {
           options={{
             title,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? icon : (`${icon}-outline` as const)}
-                size={23}
-                color={color}
-              />
+              <View
+                style={{
+                  paddingHorizontal: 13,
+                  paddingVertical: 3,
+                  borderRadius: 22,
+                  backgroundColor: focused ? c.tint : "transparent",
+                }}
+              >
+                <Ionicons
+                  name={focused ? icon : (`${icon}-outline` as const)}
+                  size={23}
+                  color={color}
+                />
+              </View>
             ),
           }}
         />

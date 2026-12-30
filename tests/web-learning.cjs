@@ -17,6 +17,27 @@ const actors = {
   teacher: randomUUID(),
   learner: randomUUID(),
 };
+const displayNames = { learner: "Mira", teacher: "Alex", admin: "Robin" };
+async function screenshot(page, file) {
+  const dir = process.env.SCREENSHOT_DIR;
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  await page.waitForFunction(() =>
+    Array.from(document.fonts).some(
+      (f) => f.family.includes("SkillHeading") && f.status === "loaded",
+    ),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.screenshot({
+    path: require("node:path").join(dir, file + ".png"),
+    animations: "disabled",
+  });
+}
 const db = new PGlite();
 let actorSerial = Promise.resolve();
 const id = (k) => {
@@ -44,6 +65,10 @@ async function rest(route, person, url) {
     )
       continue;
     if (["select", "order", "offset", "limit"].includes(key)) continue;
+    if (v === "is.null") {
+      conditions.push(id(key) + " is null");
+      continue;
+    }
     if (v.startsWith("in.("))
       conditions.push(
         id(key) + " in (" + v.slice(4, -1).split(",").map(arg).join(",") + ")",
@@ -79,6 +104,8 @@ async function rest(route, person, url) {
     assert.ok(
       [
         "person",
+        "syllabus",
+        "group_directory",
         "moderate",
         "publish_course",
         "add_lesson",
@@ -142,8 +169,13 @@ async function main() {
   for (const [person, uid] of Object.entries(actors)) {
     await db.query("insert into auth.users values($1,'{}')", [uid]);
     await db.query(
-      "update profiles set username=$1,name=$1,role=$2 where id=$3",
-      [person, person === "admin" ? "admin" : "student", uid],
+      "update profiles set username=$1,name=$4,role=$2 where id=$3",
+      [
+        person,
+        person === "admin" ? "admin" : "student",
+        uid,
+        displayNames[person],
+      ],
     );
   }
   const server = local.listen(0, "127.0.0.1");
@@ -157,6 +189,7 @@ async function main() {
       const page = await browser.newPage({
         baseURL,
         viewport: { width: 420, height: 830 },
+        deviceScaleFactor: process.env.SCREENSHOT_DIR ? 2 : 1,
         reducedMotion: "reduce",
         serviceWorkers: "block",
       });
@@ -166,6 +199,15 @@ async function main() {
         const req = route.request(),
           url = new URL(req.url());
         if (url.origin === baseURL) return route.continue();
+        if (
+          process.env.SKILLBOX_LIVE_MAP === "1" &&
+          req.method() === "GET" &&
+          [
+            "https://www.openstreetmap.org",
+            "https://tile.openstreetmap.org",
+          ].includes(url.origin)
+        )
+          return route.continue();
         if (!/^[a-z0-9]+\.supabase\.co$/.test(url.hostname))
           return route.abort();
         const reply = (payload, status = 200) =>
@@ -245,9 +287,9 @@ async function main() {
       await act.fill("Email", person + "@example.invalid");
       await act.fill("Password", "only-for-local-ui");
       await act.click("Sign in");
-      await act.see("Hello, " + person);
+      await act.see("Hello, " + displayNames[person]);
       await page.reload();
-      await act.see("Hello, " + person);
+      await act.see("Hello, " + displayNames[person]);
       return act;
     }
     const t = await app("teacher");
@@ -302,6 +344,16 @@ async function main() {
     await t.see("3. Practice");
     const l = await app("learner");
     await l.see("No courses here yet.");
+    const tiles = [];
+    l.page.on("response", (res) => {
+      const url = new URL(res.url());
+      if (
+        url.hostname === "tile.openstreetmap.org" &&
+        res.ok() &&
+        res.headers()["content-type"] === "image/png"
+      )
+        tiles.push(url.pathname);
+    });
     await l.click("Training map");
     await l.see("Fixture studio");
     await l.fill("City or area", "Pune");
@@ -314,6 +366,26 @@ async function main() {
     );
     assert.equal(url.origin, "https://www.openstreetmap.org");
     assert.equal(url.searchParams.get("marker"), "18.5204,73.8567");
+    if (process.env.SKILLBOX_LIVE_MAP === "1") {
+      const frame = l.page.frameLocator('iframe[title="Training locations"]');
+      await frame
+        .locator(".maplibregl-marker")
+        .first()
+        .waitFor({ timeout: 30000 });
+      await frame
+        .locator("canvas.maplibregl-canvas")
+        .first()
+        .waitFor({ timeout: 30000 });
+      if (!tiles.some((v) => /^\/(1[2-9])\//.test(v)))
+        await l.page.waitForResponse(
+          (res) =>
+            /^https:\/\/tile\.openstreetmap\.org\/1[2-9]\//.test(res.url()) &&
+            res.ok() &&
+            res.headers()["content-type"] === "image/png",
+          { timeout: 30000 },
+        );
+      console.log("PASS live OpenStreetMap marker and tile");
+    }
     await l.go("/home");
     await l.see("No courses here yet.");
     await t.click("Save and continue");
@@ -325,7 +397,27 @@ async function main() {
     await t.see("0 learners");
     await l.click("Refresh");
     await l.see("Algebra basics");
+    await l.go("/home");
+    await l.see("Algebra basics");
+    await screenshot(l.page, "dashboard");
+    await l.click("Explore courses");
+    await l.see("Algebra basics");
+    await l.click("Switch to dark mode");
+    await l.see("Browse courses");
+    await l.page
+      .getByRole("button", { name: "Switch to light mode" })
+      .last()
+      .waitFor();
+    await screenshot(l.page, "discovery");
+    await l.click("Switch to light mode");
     await l.click("View course");
+    await l.see("1. Section A · Intro · article");
+    assert.equal(
+      await l.page
+        .getByText("Read about the variable x.", { exact: true })
+        .count(),
+      0,
+    );
     await l.click("Enroll for free");
     await l.click("Confirm free enrollment");
     await l.click("Start course");
@@ -354,9 +446,38 @@ async function main() {
     await t.see("90/100 · Correct answer");
     await l.page.reload();
     await l.see("x is three. · 90 Correct answer");
+    await t.go("/instructor/dashboard");
+    await t.click("View course");
+    await t.click("Course announcements");
+    await t.fill("Announcement", "Check your feedback this week.");
+    await t.click("Post announcement");
+    await t.see("Check your feedback this week.");
+    await l.go("/announcements");
+    await l.see("Check your feedback this week.");
+    await l.click("Algebra basics");
+    await l.click("Study groups");
+    await l.fill("Group name", "Algebra club");
+    await l.click("Create group");
+    await l.click("Open");
+    await l.fill("Message", "How did everyone do?");
+    await l.click("Post");
+    await l.click("View and reply");
+    await l.see("Write the first reply.");
+    await l.fill("Message", "Challenge complete!");
+    await l.click("Reply");
+    await l.see("Challenge complete!");
+    await l.click("Group members");
+    await l.see("You · Group founder");
+    await l.go("/feed");
+    await l.see("Challenge complete!");
     await l.go("/learning");
     await l.see("Algebra basics");
     await l.see("✓ Completed");
+    await screenshot(l.page, "learning");
+    await l.click("Assignments");
+    await l.see("90/100 · Correct answer");
+    await l.click("Quizzes");
+    await l.see("Passed");
     await l.go("/account");
     await l.click("Sign out");
     await l.see("Learn at your pace");

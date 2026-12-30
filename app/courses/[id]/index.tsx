@@ -8,6 +8,7 @@ import {
   Panel,
   Field,
   Label,
+  MenuRow,
   Action,
   useRows,
 } from "@/components/platform/ui";
@@ -35,7 +36,17 @@ export default function Detail() {
         read(db.rpc("person", { person_id: course.teacher })),
         read(db.from("progress").select("*").eq("student", user!.id)),
       ]);
+    const preview =
+      !lessons.length && course.status === "published"
+        ? (JSON.parse(await read(db.rpc("syllabus", { cid: id }))) as {
+            title: string;
+            module: string;
+            position: number;
+            kind: string;
+          }[])
+        : [];
     return {
+      preview,
       course,
       lessons,
       roster,
@@ -209,6 +220,31 @@ export default function Detail() {
                 router.push({ pathname: "/groups", params: { course: id } })
               }
             />
+          )}
+          {(v.own || v.enrolled) && (
+            <Panel>
+              <MenuRow
+                icon="megaphone-outline"
+                label="Course announcements"
+                onPress={() =>
+                  router.push({
+                    pathname: "/announcements",
+                    params: { course: id },
+                  })
+                }
+              />
+            </Panel>
+          )}
+          <Label title>Curriculum</Label>
+          {!!v.preview.length && (
+            <Panel>
+              <Label muted>Enroll to open the lessons and resources.</Label>
+              {v.preview.map((l) => (
+                <Label key={l.position}>
+                  {l.position}. {l.module} · {l.title} · {l.kind}
+                </Label>
+              ))}
+            </Panel>
           )}
           {v.lessons.map((l) => (
             <Panel key={l.id}>

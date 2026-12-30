@@ -26,6 +26,11 @@ for (const schema of ["skillbox_private", "skillbox_rpc"]) {
   assert.equal(response.status, 406);
 }
 const endpoints = [
+  "venues",
+  "recent_courses",
+  "connections",
+  "rpc/my_sessions",
+  "announcements",
   "rpc/next_delivery",
   "content_reports",
   "quiz_drafts",
@@ -60,6 +65,8 @@ for (const endpoint of endpoints) {
   assert.ok([401, 403].includes(response.status));
 }
 const args = {
+  syllabus: ["cid"],
+  group_directory: ["gid"],
   register_device: ["device", "push_token"],
   delivery_result: ["job", "claim", "outcome", "receipt"],
   append_note: ["lid", "nonce", "elapsed", "content"],

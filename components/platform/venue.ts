@@ -40,5 +40,8 @@ export function mapUrl(point?: { lat_e4: number; lon_e4: number }) {
       lon,
     open:
       host + "/?mlat=" + lat + "&mlon=" + lon + "#map=16/" + lat + "/" + lon,
+    directions:
+      "https://www.google.com/maps/dir/?api=1&destination=" +
+      encodeURIComponent(lat + "," + lon),
   };
 }

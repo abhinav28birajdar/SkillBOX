@@ -137,6 +137,7 @@ test("SkillBOX database boundary", async (t) => {
   await login(student);
   assert.equal((await sql("select * from courses")).length, 0);
   await assert.rejects(sql("select enroll($1)", cid), /unavailable/);
+  assert.equal((await one("select syllabus($1) s", cid)).s, "[]");
   await assert.rejects(
     sql("insert into recent_courses(course) values($1)", cid),
     /row-level/,
@@ -183,6 +184,14 @@ test("SkillBOX database boundary", async (t) => {
     await sql("select id from lessons where course=$1", cid),
     [],
   );
+  const preview = JSON.parse((await one("select syllabus($1) s", cid)).s);
+  assert.equal(preview.length, 3);
+  assert.deepEqual(Object.keys(preview[0]).sort(), [
+    "kind",
+    "module",
+    "position",
+    "title",
+  ]);
   for (let n = 0; n < 2; n++) await sql("select enroll($1)", cid);
   for (let n = 0; n < 2; n++)
     await sql(
@@ -456,8 +465,60 @@ test("SkillBOX database boundary", async (t) => {
     sql("insert into group_posts(circle,body) values($1,'Hi')", circle),
     /row-level/,
   );
+  const directory = async () =>
+    JSON.parse((await one("select group_directory($1) d", circle)).d);
+  assert.deepEqual(await directory(), []);
   await sql("insert into group_members(circle) values($1)", circle);
   assert.equal((await sql("select * from group_posts")).length, 1);
+  assert.equal((await directory()).length, 2);
+  assert.ok(!JSON.stringify(await directory()).includes(student));
+  const parent = (
+    await one("select id from group_posts where circle=$1", circle)
+  ).id;
+  const reply = (
+    await one(
+      "insert into group_posts(circle,parent,body) values ($1,$2,'Reply') returning id",
+      circle,
+      parent,
+    )
+  ).id;
+  await assert.rejects(
+    sql(
+      "insert into group_posts(circle,parent,body) values ($1,$2,'Nested')",
+      circle,
+      reply,
+    ),
+    /unavailable/,
+  );
+  await assert.rejects(
+    sql(
+      "insert into group_posts(circle,parent,body) values ($1,$2,'Outside')",
+      randomUUID(),
+      parent,
+    ),
+    /unavailable/,
+  );
+  const event = randomUUID();
+  const post = () =>
+    sql(
+      "insert into announcements(id,course,body) values ($1,$2,'Check lesson two')",
+      event,
+      cid,
+    );
+  await assert.rejects(post(), /row-level/);
+  await login(teacher);
+  await post();
+  await assert.rejects(post(), /duplicate/);
+  await login(admin);
+  assert.deepEqual(await sql("select * from announcements"), []);
+  await login(other);
+  assert.deepEqual(await sql("select body from announcements"), [
+    { body: "Check lesson two" },
+  ]);
+  assert.deepEqual(
+    await sql("select body from notifications where announcement=$1", event),
+    [{ body: "New course announcement" }],
+  );
   await sql("select redeem_invite($1)", code);
   await assert.rejects(sql("select redeem_invite($1)", code), /duplicate/);
   await assert.rejects(sql("select set_publishing(false)"), /Administrator/);

@@ -17,6 +17,10 @@ test("venue coordinates are bounded, rounded and encoded as map coordinates only
   const point = coordinates("18.52041", "73.85672");
   assert.deepEqual(point, { lat_e4: 185204, lon_e4: 738567 });
   const uri = new URL(mapUrl(point).embed);
+  assert.equal(
+    new URL(mapUrl(point).directions).searchParams.get("destination"),
+    "18.5204,73.8567",
+  );
   assert.equal(uri.origin, "https://www.openstreetmap.org");
   assert.equal(uri.searchParams.get("marker"), "18.5204,73.8567");
   assert.equal(new URL(mapUrl().embed).searchParams.has("marker"), false);

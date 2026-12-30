@@ -7,6 +7,16 @@ export default function Community() {
       <Panel>
         <Label title>Learn together</Label>
         <MenuRow
+          icon="megaphone-outline"
+          label="Announcements"
+          onPress={() => router.push("/announcements")}
+        />
+        <MenuRow
+          icon="newspaper-outline"
+          label="Group feed"
+          onPress={() => router.push("/feed")}
+        />
+        <MenuRow
           label="Group discussions"
           hint="Join study groups, read updates and publish posts"
           icon="chatbubbles-outline"

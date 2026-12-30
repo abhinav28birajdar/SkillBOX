@@ -75,6 +75,31 @@ async function capture() {
       Promise.all([...document.images].map((i) => i.decode())),
     );
     await stage.screenshot({ path: path.join(out, "skillbox-preview.png") });
+    const pages = ["dashboard", "discovery", "learning"].map((name) =>
+      path.join(out, name + ".png"),
+    );
+    if (pages.every((file) => fs.existsSync(file))) {
+      await stage.setContent(
+        `<!DOCTYPE html><style>
+        body{margin:0;background:linear-gradient(112deg,#daeee4 0 40%,#ffdf89 40% 70%,#f7f4e9 70%);display:flex;align-items:center;justify-content:center;height:1060px;gap:46px}
+        figure{margin:0;border:9px solid #102420;background:#102420;border-radius:49px;box-shadow:0 22px 38px #173e3338,0 6px 10px #173e331a}
+        figure:nth-child(2){transform:translateY(-32px)}
+        img{display:block;object-fit:contain;width:420px;height:830px;border-radius:40px}
+      </style>` +
+          pages
+            .map(
+              (file) =>
+                '<figure><img src="data:image/png;base64,' +
+                fs.readFileSync(file).toString("base64") +
+                '"></figure>',
+            )
+            .join(""),
+      );
+      await stage.evaluate(() =>
+        Promise.all([...document.images].map((i) => i.decode())),
+      );
+      await stage.screenshot({ path: path.join(out, "learning-preview.png") });
+    }
   } finally {
     server.close();
     await browser.close();

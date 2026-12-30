@@ -14,7 +14,8 @@ import {
 } from "@/components/platform/ui";
 import { randomUUID } from "expo-crypto";
 export default function Groups() {
-  const { course, circle } = useLocalSearchParams<{
+  const { course, circle, post } = useLocalSearchParams<{
+      post?: string;
       course?: string;
       circle?: string;
     }>(),
@@ -38,12 +39,25 @@ export default function Groups() {
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(41);
+      if (post) query.eq("parent", post);
+      else query.is("parent", null);
       const posts = circle
         ? await read(cursor ? query.or(olderThan(cursor)) : query)
         : [];
-      return { groups, joined, posts };
+      const original =
+        circle && post
+          ? await read(
+              db
+                .from("group_posts")
+                .select("*")
+                .eq("circle", circle)
+                .eq("id", post)
+                .single(),
+            )
+          : undefined;
+      return { groups, joined, posts, original };
     },
-    [id, course, circle, cursor?.id].join("/"),
+    [id, course, circle, post, cursor?.id].join("/"),
     circle ? "group_posts" : undefined,
     circle ? "circle=eq." + circle : undefined,
   );
@@ -57,6 +71,19 @@ export default function Groups() {
         {status}
         {value?.joined.some((j) => j.circle === circle) ? (
           <>
+            <Action
+              quiet
+              label="Group members"
+              onPress={() =>
+                router.push({ pathname: "/members", params: { circle } })
+              }
+            />
+            {value.original && (
+              <Panel>
+                <Label title>Discussion</Label>
+                <Label>{value.original.body}</Label>
+              </Panel>
+            )}
             <Panel>
               <Field
                 label="Message"
@@ -69,14 +96,14 @@ export default function Groups() {
                 }}
               />
               <Action
-                label="Post"
-                disabled={!text.trim()}
+                label={post ? "Reply" : "Post"}
+                disabled={!text.trim() || value.original?.removed}
                 onPress={async () => {
                   const body = text.trim(),
                     postId = (nonce.current ||= randomUUID());
                   const { error } = await db
                     .from("group_posts")
-                    .insert({ circle, body, id: postId });
+                    .insert({ circle, body, id: postId, parent: post || null });
                   if (error) {
                     if (error.code !== "23505") throw Error(error.message);
                     await read(
@@ -113,7 +140,11 @@ export default function Groups() {
                 }}
               />
             </Panel>
-            {!value.posts.length && <Label>Write the first message.</Label>}
+            {!value.posts.length && (
+              <Label>
+                {post ? "Write the first reply." : "Write the first message."}
+              </Label>
+            )}
             {cursor && (
               <Action quiet label="Latest posts" onPress={() => move([])} />
             )}
@@ -124,6 +155,18 @@ export default function Groups() {
                   {new Date(p.created_at).toLocaleString()}
                 </Label>
                 <Label>{p.body}</Label>
+                {!post && !p.removed && (
+                  <Action
+                    quiet
+                    label={p.parent ? "Open thread" : "View and reply"}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/groups",
+                        params: { circle, post: p.parent || p.id },
+                      })
+                    }
+                  />
+                )}
                 {!p.removed && p.author !== id && (
                   <Report area="group" item={p.id} />
                 )}

@@ -32,6 +32,11 @@ export default function Notifications() {
     <Page title="Notifications">
       <Action
         quiet
+        label="Course announcements"
+        onPress={() => router.push("/announcements")}
+      />
+      <Action
+        quiet
         label="Inbox settings and reminders"
         onPress={() => router.push("/settings/notifications")}
       />
