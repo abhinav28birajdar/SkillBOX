@@ -12,6 +12,17 @@ const { outputText } = ts.transpileModule(src, {
 });
 const exports = {};
 const colors = [];
+test("availability compares numeric versions, prioritizes maintenance and tolerates malformed configuration", () => {
+  const { availability } = loadPure("service");
+  assert.equal(
+    availability({ maintenance: true, minimum: "5.10.0" }, "5.9.3"),
+    "maintenance",
+  );
+  assert.equal(availability({ minimum: "5.10.0" }, "5.9.3"), "update");
+  assert.equal(availability({ minimum: "5.0.1" }, "5.0.0"), "update");
+  for (const minimum of ["5.10.0", "5.9.9", "4.99.1", "5.x.9", "", null])
+    assert.equal(availability({ minimum }, "5.10.0"), null);
+});
 test("venue coordinates are bounded, rounded and encoded as map coordinates only", () => {
   const { mapUrl, coordinates } = loadPure("venue");
   const point = coordinates("18.52041", "73.85672");

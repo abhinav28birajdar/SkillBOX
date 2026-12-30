@@ -51,6 +51,13 @@ async function check() {
       await see("Build a record of your work");
       await click("Review tour");
       await see("Learn at your pace");
+      await click("Help and contact");
+      await see("Help center");
+      await click("How do I start a course?");
+      await see("Sign in to contact support");
+      await click("About SkillBOX");
+      await see("About SkillBOX");
+      await page.goto("/welcome");
       await click("Get started");
       await click("Create learner account");
       await see("Create your account");

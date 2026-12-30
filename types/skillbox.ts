@@ -338,11 +338,19 @@ type Tables = {
     Relationships: [];
   };
   platform_settings: {
-    Row: { singleton: boolean; publishing: boolean; push_enabled: boolean };
+    Row: {
+      singleton: boolean;
+      publishing: boolean;
+      push_enabled: boolean;
+      maintenance: boolean;
+      minimum_version: string;
+    };
     Insert: {
       singleton?: boolean;
       publishing?: boolean;
       push_enabled?: boolean;
+      maintenance?: boolean;
+      minimum_version?: string;
     };
     Update: Partial<Tables["platform_settings"]["Insert"]>;
     Relationships: [];
@@ -418,6 +426,8 @@ type Tables = {
       role: string;
       suspended: boolean;
       erasure_pending: boolean;
+      paused: boolean;
+      last_pause: string | null;
     };
     Insert: {
       id: string;
@@ -433,6 +443,8 @@ type Tables = {
       role?: string;
       suspended?: boolean;
       erasure_pending?: boolean;
+      paused?: boolean;
+      last_pause?: string | null;
     };
     Update: Partial<Tables["profiles"]["Insert"]>;
     Relationships: [];
@@ -689,6 +701,11 @@ export type Database = {
         };
         Returns: string;
       };
+      browse_courses: {
+        Args: { term: string; page_number: number };
+        Returns: string;
+      };
+      can_resume: { Args: {}; Returns: boolean };
       checkpoint: {
         Args: {
           lid: string;
@@ -733,6 +750,7 @@ export type Database = {
       };
       my_sessions: { Args: {}; Returns: string };
       next_delivery: { Args: {}; Returns: string };
+      pause_account: { Args: {}; Returns: undefined };
       person: {
         Args: { person_id: string };
         Returns: Pick<
@@ -761,6 +779,7 @@ export type Database = {
         Returns: string;
       };
       reserve: { Args: { sid: string }; Returns: string };
+      resume_account: { Args: {}; Returns: undefined };
       review_content: {
         Args: { report: string; explanation: string };
         Returns: undefined;
@@ -778,6 +797,7 @@ export type Database = {
         Args: { tid: string; nonce: string; content: string };
         Returns: number;
       };
+      service_status: { Args: {}; Returns: string };
       set_publishing: { Args: { enabled: boolean }; Returns: undefined };
       standings: { Args: {}; Returns: { handle: string; points: number }[] };
       submit_file: {

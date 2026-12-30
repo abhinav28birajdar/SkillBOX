@@ -66,6 +66,16 @@ export default function Welcome() {
         onPress={() => router.push("/role-selection")}
       />
       <Action label="Sign in" quiet onPress={() => router.push("/login")} />
+      <Action
+        quiet
+        label="Explore free courses"
+        onPress={() => router.push("/browse")}
+      />
+      <Action
+        quiet
+        label="Help and contact"
+        onPress={() => router.push("/help")}
+      />
       <Policies />
     </Page>
   );

@@ -31,7 +31,7 @@ export default function StudyTimer() {
   return (
     <Page title="Focus timer">
       {status}
-      {value && <Clock target={value} />}
+      {value && <Clock key={value} target={value} />}
     </Page>
   );
 }

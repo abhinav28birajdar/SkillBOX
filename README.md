@@ -28,7 +28,9 @@ Run `node tests/web-learning.cjs` with the same setup. The browser test uses iso
 
 ## Pilot
 
-After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. After approval, select Check application status. Open Instructor dashboard to start a course. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
+From Welcome, open Explore free courses to browse published summaries. Selecting a course takes a guest through sign-in. After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. After approval, select Check application status. Open Instructor dashboard to start a course. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
+
+Learners can pause their account in Privacy. Sync offline notes first. On a fresh sign-in, choose Resume my account to regain access. Profile visibility, leaderboard sharing and push stay off until you turn them back on.
 
 An approved instructor can share a public training venue from the instructor dashboard. Enter decimal coordinates, preview the location, then confirm publication. Open Training map from Home or Explore to find venues by city. The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and requires an internet connection. No device location permission is requested.
 

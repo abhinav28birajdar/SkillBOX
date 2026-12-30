@@ -39,6 +39,7 @@ async function screenshot(page, file) {
   });
 }
 const db = new PGlite();
+const sessions = {};
 let actorSerial = Promise.resolve();
 const id = (k) => {
   assert.match(k, /^[a-z_][a-z0-9_]*$/);
@@ -104,6 +105,11 @@ async function rest(route, person, url) {
     assert.ok(
       [
         "person",
+        "browse_courses",
+        "service_status",
+        "can_resume",
+        "pause_account",
+        "resume_account",
         "syllabus",
         "group_directory",
         "moderate",
@@ -150,11 +156,15 @@ async function rest(route, person, url) {
       (params.has("select") ? " returning " + fields : "");
   else throw Error("unsupported operation");
   const task = actorSerial.then(async () => {
-    await db.exec(
-      "reset role;set role authenticated;set request.jwt.claim.sub='" +
-        actors[person] +
-        "'",
-    );
+    if (person === "guest") await db.exec("reset role;set role anon");
+    else
+      await db.exec(
+        "reset role;set role authenticated;set request.jwt.claim.sub='" +
+          actors[person] +
+          "';set request.jwt.claims='" +
+          JSON.stringify({ session_id: sessions[person] }) +
+          "'",
+      );
     return (await db.query(q, values)).rows;
   });
   actorSerial = task.catch(() => {});
@@ -231,7 +241,17 @@ async function main() {
           email_confirmed_at: new Date().toISOString(),
           user_metadata: {},
         };
-        if (url.pathname === "/auth/v1/token")
+        if (url.pathname === "/auth/v1/token") {
+          sessions[person] = randomUUID();
+          const start = actorSerial.then(async () => {
+            await db.exec("reset role");
+            await db.query(
+              "insert into auth.sessions(id,user_id) values($1,$2)",
+              [sessions[person], actors[person]],
+            );
+          });
+          actorSerial = start.catch(() => {});
+          await start;
           return reply({
             user,
             expires_in: 3599,
@@ -239,10 +259,18 @@ async function main() {
             refresh_token: "local-only",
             token_type: "bearer",
           });
+        }
         if (url.pathname === "/auth/v1/user") return reply(user);
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (!url.pathname.startsWith("/rest/v1/")) return route.abort();
         try {
+          if (
+            [
+              "/rest/v1/rpc/service_status",
+              "/rest/v1/rpc/browse_courses",
+            ].includes(url.pathname)
+          )
+            return await reply(await rest(route, "guest", url));
           if (req.headers().authorization !== "Bearer test-only-" + person)
             throw Error("missing test actor");
           return await reply(await rest(route, person, url));
@@ -483,6 +511,76 @@ async function main() {
     await l.see("Learn at your pace");
     await l.page.reload();
     await l.see("Learn at your pace");
+    await l.click("Explore free courses");
+    await l.see("Algebra basics");
+    await l.fill("Search courses", "chemistry");
+    await l.click("Search");
+    await l.see("No matching courses");
+    await l.click("Clear search");
+    await l.click("Sign in to view course");
+    const loginAgain = async () => {
+      await l.fill("Email", "learner@example.invalid");
+      await l.fill("Password", "only-for-local-ui");
+      await l.click("Sign in");
+    };
+    await loginAgain();
+    await l.page.waitForURL((url) =>
+      /^\/courses\/[a-f0-9-]+$/.test(url.pathname),
+    );
+    await l.see("Algebra basics");
+    await l.go("/instructor/dashboard");
+    await l.see("Access restricted");
+    await l.click("Go to Profile");
+    await l.click("Edit profile");
+    await l.fill("Bio", "Studying algebra");
+    await l.click("Save profile");
+    await l.see("Studying algebra");
+    await l.page.reload();
+    await l.see("Studying algebra");
+    await l.go("/settings/appearance");
+    await l.click("Large text off");
+    await l.see("Large text on");
+    await l.click("High contrast off");
+    await l.see("High contrast on");
+    await l.page.reload();
+    await l.see("High contrast on");
+    await l.see("Large text on");
+    await l.click("Restore default appearance");
+    await l.see("Large text off");
+    await l.go("/learning/study-timer");
+    await l.click("Short break");
+    await l.click("Start");
+    await l.see("Pause");
+    await l.click("Reset");
+    await l.see("Start");
+    await l.go("/settings/privacy");
+    await l.click("Pause my account");
+    await l.click("Confirm pause and sign out");
+    await l.see("Learn at your pace");
+    await l.click("Sign in");
+    await loginAgain();
+    await l.see("Account paused");
+    await l.click("Resume my account");
+    await l.see("Hello, Mira");
+    await l.go("/learning");
+    await l.see("✓ Completed");
+    async function changeAvailability(maintenance, version) {
+      await actorSerial;
+      await db.exec("reset role");
+      await db.query(
+        "update platform_settings set maintenance=$1,minimum_version=$2",
+        [maintenance, version],
+      );
+    }
+    await changeAvailability(true, "0.0.0");
+    await l.page.reload();
+    await l.see("Maintenance in progress");
+    await changeAvailability(false, "99.0.0");
+    await l.click("Check again");
+    await l.see("Update required");
+    await changeAvailability(false, "0.0.0");
+    await l.click("Check again");
+    await l.see("✓ Completed");
     assert.deepEqual(errors, []);
     console.log(
       "PASS local multi-account UI with isolated Auth transport and PGlite migrations",

@@ -8,7 +8,7 @@ export default function Settings() {
         <MenuRow
           label="Personal information"
           icon="person-outline"
-          onPress={() => router.push("/account")}
+          onPress={() => router.push("/profile/edit")}
         />
         <MenuRow
           label="Sign-in and security"

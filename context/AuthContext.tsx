@@ -24,6 +24,7 @@ function useAccount() {
   const [attempt, restore] = useState(0);
   const retryRestore = useCallback(() => restore((n) => n + 1), []);
   const [denied, deny] = useState<string>();
+  const [paused, pause] = useState<string>();
   const [error, setError] = useState("");
   const [version, retry] = useState(0);
   const refresh = useCallback(() => retry((v) => v + 1), []);
@@ -82,9 +83,9 @@ function useAccount() {
   const checkAccess = useCallback(async () => {
     if (!id) return;
     const row = await read(
-      db.from("profiles").select("role,suspended").eq("id", id).single(),
+      db.from("profiles").select("role,suspended").eq("id", id).maybeSingle(),
     );
-    if (row.suspended) {
+    if (!row || row.suspended) {
       if ((await db.auth.getSession()).data.session?.user.id === id) refresh();
       return;
     }
@@ -110,6 +111,7 @@ function useAccount() {
     let live = true;
     setError("");
     setProfile(null);
+    pause(undefined);
     setFactors([]);
     if (id)
       (async () => {
@@ -127,9 +129,12 @@ function useAccount() {
         }
         return read(db.from("profiles").select("*").eq("id", id).maybeSingle());
       })()
-        .then((row) => {
+        .then(async (row) => {
           if (!live || row === undefined) return;
           if (!row || row.suspended) {
+            const eligible = !row && (await read(db.rpc("can_resume", {})));
+            if (!live) return;
+            if (eligible) pause(id);
             deny(id);
             void Promise.allSettled([purge(id), clearLocal(id)]);
             setError("Account access is unavailable. Contact support.");
@@ -161,6 +166,7 @@ function useAccount() {
     user,
     profile: user,
     accessDenied: !!id && denied === id,
+    canResume: !!id && paused === id,
     loading,
     restoreError,
     retryRestore,

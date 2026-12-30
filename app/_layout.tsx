@@ -1,4 +1,5 @@
 import { register } from "@/components/platform/push";
+import { useAvailability } from "@/components/platform/Availability";
 import { TwoFactor } from "@/components/platform/TwoFactor";
 import { openNotice } from "@/components/platform/openNotice";
 import { Erase } from "@/components/platform/Erase";
@@ -19,10 +20,10 @@ import {
 } from "expo-router";
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { db, configured, clearUnreadableSignIn } from "@/lib/client";
-import { Page, Label, Action } from "@/components/platform/ui";
+import { db, configured, clearUnreadableSignIn, read } from "@/lib/client";
+import { Page, Label, Action, Skeleton } from "@/components/platform/ui";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
-import { ActivityIndicator, Platform, AppState } from "react-native";
+import { Platform, AppState } from "react-native";
 import { DisplayProvider } from "@/components/platform/DisplayProvider";
 function Root() {
   const {
@@ -33,6 +34,7 @@ function Root() {
     refresh,
     signOut,
     accessDenied,
+    canResume,
     restoreError,
     retryRestore,
     factorIds,
@@ -128,6 +130,7 @@ function Root() {
     };
   }, [owner]);
   const [offline, change] = useState(false);
+  const unavailable = useAvailability(offline);
   useEffect(
     () =>
       NetInfo.addEventListener((n) =>
@@ -174,6 +177,10 @@ function Root() {
     if (loading || restoreError) return;
     if (initial.current && !session)
       pending.current = destination(pathname, params);
+    if (!session && pathname === "/login" && typeof params.course === "string")
+      pending.current = destination("/courses/" + params.course, {});
+    if (!session && pathname === "/login" && params.support === "yes")
+      pending.current = "/support";
     initial.current = false;
     if (
       user?.username &&
@@ -208,6 +215,8 @@ function Root() {
         </Label>
       </Page>
     );
+  if (unavailable && segment !== "auth" && segment !== "reset-password")
+    return unavailable;
   if (session && factorIds.length) return <TwoFactor ids={factorIds} />;
   if (!loading && restoreError)
     return (
@@ -273,13 +282,34 @@ function Root() {
   )
     return (
       <Page title="Opening SkillBOX" back={false}>
-        <ActivityIndicator accessibilityLabel="Restoring your session" />
+        <Skeleton />
         <Label muted>Checking your account and course access…</Label>
+      </Page>
+    );
+  if (session && accessDenied && canResume)
+    return (
+      <Page title="Account paused" back={false}>
+        <Label>
+          Your classes and progress are saved. Resume to use SkillBOX. Your
+          profile, leaderboard entry and push notifications will stay private
+          until you enable them again.
+        </Label>
+        <Action
+          label="Resume my account"
+          onPress={async () => {
+            await read(db.rpc("resume_account", {}));
+            refresh();
+          }}
+        />
+        <Action quiet label="Stay paused and sign out" onPress={signOut} />
       </Page>
     );
   if (session && error)
     return (
-      <Page title="Account unavailable" back={false}>
+      <Page
+        title={accessDenied ? "Account unavailable" : "Connection problem"}
+        back={false}
+      >
         <Label>{error}</Label>
         {accessDenied && <Erase />}
         <Action label="Retry" onPress={refresh} />
@@ -297,7 +327,9 @@ function Root() {
     "(auth)",
   ].includes(segment);
   const callback = ["verify", "auth", "reset-password"].includes(segment);
-  if (!session && !guest && !callback) return <Redirect href="/welcome" />;
+  const publicPage = ["/help", "/settings/about", "/browse"].includes(pathname);
+  if (!session && !guest && !callback && !publicPage)
+    return <Redirect href="/welcome" />;
   if (user?.username && pending.current && (guest || pathname === "/"))
     return <Redirect href={pending.current} />;
   if (user && guest) return <Redirect href="/" />;
@@ -310,7 +342,23 @@ function Root() {
     ) &&
       user?.role !== "teacher")
   )
-    return <Redirect href="/account" />;
+    return (
+      <Page title="Access restricted" back={false}>
+        <Label>
+          This area requires a different account role. You can check your
+          teaching application in Profile.
+        </Label>
+        <Action
+          label="Go to Profile"
+          onPress={() => router.replace("/account")}
+        />
+        <Action
+          quiet
+          label="Return home"
+          onPress={() => router.replace("/home")}
+        />
+      </Page>
+    );
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 export default function Layout() {

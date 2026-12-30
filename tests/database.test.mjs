@@ -23,9 +23,11 @@ test("SkillBOX database boundary", async (t) => {
   );
   assert.deepEqual(
     await sql(
-      "select proname from pg_proc where pronamespace='skillbox_rpc'::regnamespace and has_function_privilege('anon',oid,'execute')",
+      "select proname from pg_proc where pronamespace='skillbox_rpc'::regnamespace and has_function_privilege('anon',oid,'execute') order by proname",
     ),
-    [{ proname: "verify_certificate" }],
+    ["browse_courses", "service_status", "verify_certificate"].map(
+      (proname) => ({ proname }),
+    ),
   );
   const login = (id) =>
     db.exec(
@@ -88,6 +90,7 @@ test("SkillBOX database boundary", async (t) => {
   await sql("select moderate($1,'approved','Verified credentials')", teacher);
   await login(teacher);
   await sql(venue);
+  await assert.rejects(sql("select pause_account()"), /learner/);
   await assert.rejects(
     sql("update venues set lat_e4=910000"),
     /check constraint/,
@@ -170,7 +173,33 @@ test("SkillBOX database boundary", async (t) => {
     "insert into storage.objects values('lessons',$1)",
     cid + "/private.mp4",
   );
+  await db.exec("reset role;set role anon");
+  const browse = async (term) =>
+    JSON.parse((await one("select browse_courses($1,0) result", term)).result);
+  assert.deepEqual(await browse(""), []);
+  assert.deepEqual(JSON.parse((await one("select service_status() s")).s), {
+    maintenance: false,
+    minimum: "0.0.0",
+  });
+  await assert.rejects(sql("select pause_account()"), /permission/);
+  await assert.rejects(sql("select can_resume()"), /permission/);
+  await assert.rejects(sql("select resume_account()"), /permission/);
+  await assert.rejects(sql("select * from courses"), /permission/);
+  await login(teacher);
   await sql("select publish_course($1)", cid);
+  await db.exec("reset role;set role anon");
+  const previews = await browse("alGeb");
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].id, cid);
+  assert.deepEqual(Object.keys(previews[0]).sort(), [
+    "category",
+    "difficulty",
+    "id",
+    "language",
+    "summary",
+    "title",
+  ]);
+  assert.deepEqual(await browse("%"), []);
   await login(other);
   assert.equal((await sql("select * from lessons")).length, 0);
   assert.equal((await sql("select * from storage.objects")).length, 0);
@@ -917,6 +946,61 @@ test("SkillBOX database boundary", async (t) => {
     sql("select send_message($1,$2,'Closed')", chat, randomUUID()),
     /blocked/,
   );
+  await login(admin);
+  const paused = randomUUID(),
+    oldSession = randomUUID(),
+    freshSession = randomUUID();
+  await db.exec("reset role");
+  await sql("insert into auth.users values($1,'{}')", paused);
+  await sql(
+    "insert into auth.sessions(id,user_id) values($1,$2)",
+    oldSession,
+    paused,
+  );
+  await sql("insert into auth.mfa_factors values($1,'verified')", paused);
+  const claims = async (session_id, aal = "aal2") =>
+    sql(
+      "select set_config('request.jwt.claims',$1,false)",
+      JSON.stringify({ session_id, aal }),
+    );
+  await login(paused);
+  await claims(oldSession);
+  await sql("update profiles set visible=true");
+  await sql(
+    "insert into preferences(owner,ranked,push) values(auth.uid(),true,true)",
+  );
+  await assert.rejects(sql("update profiles set paused=true"), /permission/);
+  await sql("select pause_account()");
+  assert.deepEqual(await sql("select id from courses"), []);
+  await assert.rejects(sql("select resume_account()"), /Fresh sign/);
+  await db.exec("reset role");
+  await sql(
+    "insert into auth.sessions(id,user_id,created_at) values($1,$2,clock_timestamp()+interval '1 millisecond')",
+    freshSession,
+    paused,
+  );
+  await login(paused);
+  await claims(freshSession, "aal1");
+  await assert.rejects(sql("select resume_account()"), /Fresh sign/);
+  await login(admin);
+  await sql("select moderate($1,'suspend','review')", paused);
+  await login(paused);
+  await claims(freshSession);
+  await assert.rejects(sql("select resume_account()"), /Fresh sign/);
+  await login(admin);
+  await sql("select moderate($1,'restore','reviewed')", paused);
+  await login(paused);
+  await sql("select resume_account()");
+  assert.deepEqual(await one("select visible,paused from profiles"), {
+    visible: false,
+    paused: false,
+  });
+  assert.deepEqual(await one("select ranked,push from preferences"), {
+    ranked: false,
+    push: false,
+  });
+  await claims(oldSession);
+  assert.deepEqual(await sql("select id from profiles"), []);
   await login(admin);
   await sql("select moderate($1,'suspend','testing')", student);
   await login(student);

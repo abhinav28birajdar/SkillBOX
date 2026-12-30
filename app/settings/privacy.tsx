@@ -7,7 +7,9 @@ import { db, read } from "@/lib/client";
 import { Action, Label, Page, Panel, useRows } from "@/components/platform/ui";
 
 export default function Privacy() {
-  const user = useAuth().user!;
+  const { user: account, signOut, refresh: reload } = useAuth();
+  const user = account!;
+  const [pausing, setPausing] = useState(false);
   const [confirm, ask] = useState(false),
     [message, show] = useState("");
   const deletion =
@@ -105,6 +107,47 @@ export default function Privacy() {
             {!!message && <Label>{message}</Label>}
           </Panel>
           <PasswordChange />
+          {user.role === "student" && (
+            <Panel>
+              <Label title>Deactivate temporarily</Label>
+              <Label>
+                Pause your account and sign out. Your courses, progress and
+                previous contributions stay saved. Your profile, leaderboard
+                entry and push notifications turn off. Sign in again to resume.
+              </Label>
+              {pausing && (
+                <Label>
+                  Sync any offline work first. Downloads and unsynced changes on
+                  this device will be cleared when you sign out.
+                </Label>
+              )}
+              <Action
+                quiet
+                label={
+                  pausing ? "Confirm pause and sign out" : "Pause my account"
+                }
+                onPress={async () => {
+                  if (!pausing) {
+                    setPausing(true);
+                    return;
+                  }
+                  await read(db.rpc("pause_account", {}));
+                  try {
+                    await signOut();
+                  } catch {
+                    reload();
+                  }
+                }}
+              />
+              {pausing && (
+                <Action
+                  quiet
+                  label="Keep account active"
+                  onPress={() => setPausing(false)}
+                />
+              )}
+            </Panel>
+          )}
           <Panel>
             <Label title>Account deletion</Label>
             {user.role === "student" && <Erase />}

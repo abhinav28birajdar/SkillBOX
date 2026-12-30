@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
 import { Page, Label, Panel, MenuRow, Action } from "@/components/platform/ui";
 const topics = [
@@ -24,6 +25,7 @@ const topics = [
   ],
 ];
 export default function Help() {
+  const { user } = useAuth();
   const [active, set] = useState(-1);
   return (
     <Page title="Help center">
@@ -38,12 +40,35 @@ export default function Help() {
           {active === i && <Label>{answer}</Label>}
         </Panel>
       ))}
-      <Action label="Contact support" onPress={() => router.push("/support")} />
+      <Action
+        label={user ? "Contact support" : "Sign in to contact support"}
+        onPress={() =>
+          router.push(
+            user
+              ? "/support"
+              : { pathname: "/login", params: { support: "yes" } },
+          )
+        }
+      />
+      {!user && (
+        <Action
+          quiet
+          label="Recover my account"
+          onPress={() => router.push("/forgot-password")}
+        />
+      )}
       <Action
         quiet
-        label="Feedback and reports"
-        onPress={() => router.push("/feedback")}
+        label="About SkillBOX"
+        onPress={() => router.push("/settings/about")}
       />
+      {user && (
+        <Action
+          quiet
+          label="Feedback and reports"
+          onPress={() => router.push("/feedback")}
+        />
+      )}
     </Page>
   );
 }

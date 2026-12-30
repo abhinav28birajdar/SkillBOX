@@ -25,7 +25,38 @@ for (const schema of ["skillbox_private", "skillbox_rpc"]) {
   console.log(schema, response.status);
   assert.equal(response.status, 406);
 }
+for (const [name, body] of [
+  ["service_status", {}],
+  ["browse_courses", { term: "", page_number: 0 }],
+]) {
+  const response = await fetch(base + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  assert.equal(response.status, 200);
+  const value = JSON.parse(await response.json());
+  if (name === "service_status")
+    assert.deepEqual(Object.keys(value).sort(), ["maintenance", "minimum"]);
+  else {
+    assert.ok(Array.isArray(value) && value.length <= 13);
+    for (const course of value)
+      assert.deepEqual(Object.keys(course).sort(), [
+        "category",
+        "difficulty",
+        "id",
+        "language",
+        "summary",
+        "title",
+      ]);
+  }
+  console.log(name, response.status);
+}
 const endpoints = [
+  "courses",
+  "rpc/can_resume",
+  "rpc/pause_account",
+  "rpc/resume_account",
   "venues",
   "recent_courses",
   "connections",
