@@ -1,4 +1,6 @@
-# Unreleased SkillBOX integration
+# SkillBOX changelog
+
+## [5.0.0 RC 2 · Android testing](docs/android-rc2.md)
 
 The Learner and Coach onboarding paths share one account system. Guest course search returns to the selected course after sign-in. Home, My Learning, Explore, the focus timer and venue discovery share light and dark themes. Profile editing is separate from the profile overview. Learners can temporarily pause and recover their accounts with a new session.
 

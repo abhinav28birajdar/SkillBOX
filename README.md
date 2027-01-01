@@ -2,7 +2,7 @@
 
 Learn a skill, find a local coach or teach a class. **Learner** brings together lessons, streaks and practice ideas. **Coach studio** tracks published courses, unique learners and work waiting for a grade. Approved coaches can switch between both dashboards without signing out.
 
-[Open the Expo web preview](https://skillbox-abhinav28birajdar--l0vkey47ca.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
+[Install Android RC 2 (APK)](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.apk) · [Open the Expo web preview](https://skillbox-abhinav28birajdar--l0vkey47ca.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
 
 ![Learner Home in light mode, Explore in dark mode and Coach studio](docs/screenshots/learning-preview.png)
 
@@ -32,11 +32,19 @@ The same searchable picker is available in discovery, course creation, learning 
 
 The skill guide runs locally. It matches topics to practice suggestions and helps plan a week of study. Search results and venue listings come from Supabase.
 
-![Welcome, learner or coach selection in dark mode, and sign-in](docs/screenshots/skillbox-preview.png)
+## On Android
+
+![Sign-in, dark mode account selection and the skill directory on the signed Android app](docs/screenshots/android-preview.png)
+
+Screens captured on a clean Android emulator with the signed RC 2 APK. [Compare the web onboarding screens](docs/screenshots/skillbox-preview.png).
 
 ## Release status
 
-The [signed Android testing pre-release](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.1) predates this interface. [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/workflows/verify.yml) cover the repository. External email delivery, remote push and independent signed-in device checks remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
+[Android RC 2](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.2) is a testing pre-release. Install the [signed APK](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.apk) on a test device. The [signed AAB](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.aab) is for Play distribution. Verify downloads using [SHA-256 checksums](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SHA256SUMS.txt).
+
+[What passed and what remains](docs/android-rc2.md) · [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/53124312731)
+
+External email, remote push and two-device signed-in testing remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
 
 ## Guides
 
