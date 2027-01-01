@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 import { useReducedMotion } from "react-native-reanimated";
 import {
   ActivityIndicator,
+  Image,
   Animated,
   AppState,
   Pressable,
@@ -84,41 +85,38 @@ export function Skeleton() {
     </Animated.View>
   );
 }
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   const c = usePalette();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", width: 36 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      {!compact && (
         <View
           style={{
-            backgroundColor: "#7bc9a9",
+            width: 42,
+            height: 42,
             borderRadius: 15,
-            width: 22,
-            height: 29,
-            transform: [{ rotate: "-28deg" }],
+            backgroundColor: "white",
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
           }}
-        />
-        <View
-          style={{
-            backgroundColor: "#ffcf61",
-            borderRadius: 15,
-            width: 22,
-            height: 29,
-            marginLeft: -9,
-            opacity: 0.9,
-            transform: [{ rotate: "28deg" }],
-          }}
-        />
-      </View>
+        >
+          <Image
+            source={require("../../assets/images/skillbox-logo.png")}
+            accessibilityLabel="Skill Box"
+            style={{ width: 47, height: 47 }}
+          />
+        </View>
+      )}
       <Text
         style={{
-          fontFamily: c.title,
-          fontSize: 24,
-          letterSpacing: -1.1,
+          fontFamily: c.bold,
+          fontSize: 19,
+          letterSpacing: -0.9,
           color: c.ink,
         }}
       >
-        SkillBOX
+        Skill<Text style={{ color: c.dark ? c.accent : c.blue }}>Box</Text>
       </Text>
     </View>
   );
@@ -333,14 +331,25 @@ export function Page({
   children,
   back = true,
   hero,
+  guide = false,
+  scrollEndKey,
+  scrollTopKey,
 }: {
   title: string;
   children: ReactNode;
   back?: boolean;
   hero?: ReactNode;
+  guide?: boolean;
+  scrollEndKey?: number;
+  scrollTopKey?: number;
 }) {
   const c = usePalette();
   const { display, update, ready } = useDisplay();
+  const scroll = useRef<ScrollView>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (scrollTopKey) scroll.current?.scrollTo({ y: 0, animated: !reduce });
+  }, [scrollTopKey, reduce]);
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: c.paper }}
@@ -352,11 +361,17 @@ export function Page({
         style={{ flex: 1 }}
       >
         <ScrollView
+          ref={scroll}
+          onContentSizeChange={
+            scrollEndKey
+              ? () => scroll.current?.scrollToEnd({ animated: !reduce })
+              : undefined
+          }
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             gap: 16,
             padding: 20,
-            paddingBottom: 72,
+            paddingBottom: 112,
             width: "100%",
             maxWidth: 700,
             alignSelf: "center",
@@ -385,36 +400,63 @@ export function Page({
                 <Ionicons name="arrow-back" size={22} color={c.ink} />
               </Pressable>
             )}
-            <Brand />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                c.dark ? "Switch to light mode" : "Switch to dark mode"
-              }
-              disabled={!ready}
-              onPress={() =>
-                void update({
-                  ...display,
-                  theme: c.dark ? "light" : "dark",
-                }).catch(() => undefined)
-              }
-              style={{ padding: 12, borderRadius: 25, backgroundColor: c.card }}
-            >
-              <Ionicons
-                name={c.dark ? "sunny-outline" : "moon-outline"}
-                size={20}
-                color={c.ink}
-              />
-            </Pressable>
+            <Brand compact={!!hero} />
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {guide && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open skill guide"
+                  onPress={() => router.push("/ai-tutor")}
+                  style={{
+                    backgroundColor: c.blue,
+                    width: 45,
+                    height: 45,
+                    borderRadius: 24,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons
+                    name="chatbubble-ellipses"
+                    color="white"
+                    size={23}
+                  />
+                </Pressable>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  c.dark ? "Switch to light mode" : "Switch to dark mode"
+                }
+                disabled={!ready}
+                onPress={() =>
+                  void update({
+                    ...display,
+                    theme: c.dark ? "light" : "dark",
+                  }).catch(() => undefined)
+                }
+                style={{
+                  padding: 12,
+                  borderRadius: 25,
+                  backgroundColor: c.card,
+                }}
+              >
+                <Ionicons
+                  name={c.dark ? "sunny-outline" : "moon-outline"}
+                  size={20}
+                  color={c.ink}
+                />
+              </Pressable>
+            </View>
           </View>
           {hero}
           <Text
             accessibilityRole="header"
             style={{
-              fontSize: 35 * c.scale,
+              fontSize: 32 * c.scale,
               lineHeight: 41 * c.scale,
               fontFamily: c.title,
-              letterSpacing: -1.35,
+              letterSpacing: -1.1,
               color: c.ink,
             }}
           >
@@ -461,13 +503,22 @@ export function useRows<T>(
       const app = AppState.addEventListener("change", (s) => {
         if (s === "active") void sync();
       });
+      // Several writes can complete one lesson. Coalesce hints before rereading under RLS.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const schedule = () => {
+        if (!live || timer) return;
+        timer = setTimeout(() => {
+          timer = undefined;
+          if (live) void sync();
+        }, 220);
+      };
       const channel = table
         ? db
             .channel(table + key + rev + Math.random())
             .on(
               "postgres_changes",
               { event: "*", schema: "public", table, filter },
-              sync,
+              schedule,
             )
             .subscribe((s) => {
               if (s === "SUBSCRIBED") void sync();
@@ -475,6 +526,7 @@ export function useRows<T>(
         : undefined;
       return () => {
         live = false;
+        clearTimeout(timer);
         app.remove();
         if (channel) void db.removeChannel(channel);
       };

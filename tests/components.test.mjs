@@ -12,6 +12,72 @@ const { outputText } = ts.transpileModule(src, {
 });
 const exports = {};
 const colors = [];
+test("learning streaks use unique local dates and allow today to be unfinished", () => {
+  const { streakStats } = loadPure("streak");
+  const now = new Date(2027, 0, 1, 10);
+  const event = (day) => ({
+    earned_at: new Date(2027, 0, day, 9).toISOString(),
+  });
+  const data = [0, 0, -1, -5, -6, -7, -8, 3].map(event);
+  const s = streakStats(data, now);
+  assert.deepEqual([s.current, s.best, s.total, s.done], [2, 4, 6, false]);
+  const today = streakStats([...data, event(1)], now);
+  assert.equal(today.current, 3);
+  assert.equal(today.week.at(-1).today, true);
+  assert.equal(today.week.at(-1).active, true);
+  assert.equal(streakStats(data, new Date(2027, 0, 2)).current, 0);
+  assert.equal(streakStats([], now).total, 0);
+});
+test("skill guide follows up on the right sport and separates coaching from practice", () => {
+  const { filterTopics, topicGroups } = loadPure("skills");
+  assert.deepEqual(
+    Array.from(topicGroups, (g) => g.topics.length),
+    [30, 25, 15, 20, 25, 30, 20, 25, 30, 20],
+  );
+  assert.equal(
+    new Set(topicGroups.flatMap((g) => g.topics.map((t) => t[0]))).size,
+    240,
+  );
+  assert.equal(filterTopics("CAJON")[0].topics[0][0], "Cajón");
+  const { advise, matchSkill, skills } = loadPure("skills");
+  assert.equal(skills.length, 240);
+  assert.equal(matchSkill("try C++ today")[0], "C++");
+  assert.equal(matchSkill("I play bass guitar")[0], "Bass guitar");
+  assert.equal(matchSkill("learn React Native")[0], "React Native");
+  for (const item of skills) assert.equal(matchSkill(item[0])?.[0], item[0]);
+  const football = advise("Teach me soccer", "").topics[0];
+  assert.equal(football[0], "Football");
+  assert.match(advise("weekly plan", "", football).text, /Day 7/);
+  assert.match(
+    advise("How do I teach this skill?", "", football).text,
+    /Coach studio/,
+  );
+  assert.equal(
+    advise("What should I learn this year?", "Guitar").topics[0][0],
+    "Guitar",
+  );
+  assert.equal(advise("basketball", "", football).topics[0][0], "Basketball");
+  assert.ok(
+    advise("musical instruments", "").topics.some(([s]) => s === "Piano"),
+  );
+});
+test("coach distances sort all matching public venues without confusing longitude wrap", () => {
+  const { orderedVenues, distanceKm } = loadPure("venue");
+  const origin = { latitude: 0, longitude: 179.99 };
+  const rows = [
+    { name: "Club A", topics: ["Football"], lat_e4: 0, lon_e4: 1780000 },
+    { name: "Club B", topics: ["Football"], lat_e4: 0, lon_e4: -1799900 },
+    { name: "Club C", topics: ["Coding"], lat_e4: 0, lon_e4: 1799900 },
+  ];
+  const list = orderedVenues(rows, " FOOTBALL ", origin);
+  assert.deepEqual(
+    list.map((r) => r.name),
+    ["Club B", "Club A"],
+  );
+  assert.equal(list[0].km.toFixed(1), "2.2");
+  assert.equal(orderedVenues(rows, "coding")[0].km, undefined);
+  assert.throws(() => distanceKm({ latitude: 91, longitude: 0 }, rows[0]));
+});
 test("availability compares numeric versions, prioritizes maintenance and tolerates malformed configuration", () => {
   const { availability } = loadPure("service");
   assert.equal(
@@ -587,4 +653,14 @@ test("push payload protects text and distinguishes retry, receipt and ambiguous 
   assert.equal(classify(null, 429, null)[0], "retry");
   assert.equal(classify(null, 0, null)[0], "unknown");
   assert.equal(classify("t", 0, null)[0], "retry");
+});
+test("map projects equator, wraps across the dateline and skips offscreen tiles", () => {
+  const { worldPoint, tileLayout } = loadPure("venue");
+  const center = worldPoint({ lat_e4: 0, lon_e4: 0 }, 4);
+  assert.equal(center.x, 2048);
+  assert.equal(center.y, 2048);
+  const list = tileLayout(-1, -1, 257, 257, 4);
+  assert.equal(list.length, 2);
+  assert.match(list[0].uri, /\/4\/15\/0.png$/);
+  assert.match(list[1].uri, /\/4\/0\/0.png$/);
 });

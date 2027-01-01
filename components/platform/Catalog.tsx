@@ -1,3 +1,7 @@
+import { StudioSummary } from "./StudioSummary";
+import { SwitchMode, useWorkspace } from "./Workspace";
+import { StreakCard } from "./StreakCard";
+import { TopicShelf } from "./TopicShelf";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -54,6 +58,7 @@ export function Catalog({
       return results.filter((x) => x.courses.length);
     },
     id + mode + user!.interests,
+    mode === "Home" && user!.interests ? "activity_updates" : undefined,
   );
   const [term, type] = useState(""),
     [search, set] = useState(""),
@@ -148,9 +153,9 @@ export function Catalog({
       return { rows, progress: progress[0], unread: unread.length, complete };
     },
     JSON.stringify([id, mode, search, page, filters, sort, shelf]),
-    "progress",
-    "student=eq." + id,
+    "activity_updates",
   );
+  const workspace = useWorkspace();
   const resume = mode === "Home" ? value?.progress?.lesson : undefined;
   const currentLesson = useRows(
     async () =>
@@ -163,11 +168,20 @@ export function Catalog({
   );
   return (
     <Page
-      title={mode === "Home" ? "Hello, " + user?.name : mode}
-      back={mode === "Teaching" || mode === "Wishlist"}
+      guide
+      title={
+        mode === "Home"
+          ? "Hello, " + user?.name
+          : mode === "Teaching"
+            ? "Coach studio"
+            : mode
+      }
+      back={(!workspace && mode === "Teaching") || mode === "Wishlist"}
     >
+      {(mode === "Home" || mode === "Teaching") && <SwitchMode />}
       {mode === "Teaching" && (
         <>
+          <StudioSummary owner={id} />
           <Tools
             items={[
               ["stats-chart-outline", "Analytics", "/instructor/analytics"],
@@ -243,6 +257,7 @@ export function Catalog({
               title={currentLesson.value?.title}
             />
           )}
+          <StreakCard />
           <Tools
             items={[
               ["sparkles-outline", "Explore skills", "/skills"],
@@ -250,6 +265,7 @@ export function Catalog({
               ["people-outline", "Community", "/community"],
             ]}
           />
+          <TopicShelf heading="Practice ideas" />
           {user?.role === "teacher" && (
             <Action
               label="Instructor dashboard"
@@ -305,6 +321,18 @@ export function Catalog({
             change={type}
             submit={() => void submitSearch()}
             placeholder="Search course titles"
+          />
+          <TopicShelf
+            heading=""
+            selected={filters.category}
+            choose={([name]) => {
+              const next = filters.category === name ? "" : name;
+              choose(next);
+              apply({ ...filters, category: next });
+              go(0);
+              type("");
+              set("");
+            }}
           />
           <Filters
             options={["All levels", "Beginner", "Intermediate", "Advanced"]}

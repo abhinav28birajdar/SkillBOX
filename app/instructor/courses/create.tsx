@@ -1,3 +1,5 @@
+import { skills } from "@/components/platform/skills";
+import { TopicShelf } from "@/components/platform/TopicShelf";
 import { AssessmentEditor } from "@/components/platform/Assessment";
 import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -52,6 +54,9 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
     language: draft?.language || "English",
     difficulty: draft?.difficulty || "Beginner",
   });
+  const [custom, customize] = useState(
+    !!form.category && !skills.some((t) => t[0] === form.category),
+  );
   const [section, moduleName] = useState(""),
     [heading, title] = useState(""),
     [content, body] = useState(""),
@@ -76,6 +81,10 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
       );
     if (next > step) {
       checkBasics(form.title, form.description);
+      if (!form.category.trim() || Array.from(form.category.trim()).length > 80)
+        throw Error(
+          "Choose a skill or enter one under Other (up to 80 characters).",
+        );
       if (step >= 2 && !value?.length)
         throw Error("Add at least one lesson before continuing.");
     } else if (
@@ -85,6 +94,7 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
       throw Error("Use 3–160 characters for the course title.");
     const patch = {
       ...form,
+      category: form.category.trim(),
       title: form.title.trim(),
       description: form.description.trim(),
       step: next,
@@ -124,20 +134,52 @@ function Wizard({ draft }: { draft?: Row<"courses"> }) {
             Give your draft a title. Add a description before continuing to
             lessons.
           </Label>
-          {(Object.keys(form) as (keyof typeof form)[]).map((k) => (
+          <TopicShelf
+            heading="Choose a skill or enter your own"
+            selected={form.category}
+            choose={(t) => {
+              customize(false);
+              set({ ...form, category: t[0] });
+            }}
+            other={() => {
+              customize(true);
+              set({ ...form, category: "" });
+            }}
+          />
+          {custom ? (
             <Field
-              key={k}
-              label={k[0].toUpperCase() + k.slice(1)}
-              multiline={k === "description" || k === "outcomes"}
-              value={form[k]}
-              onChangeText={(v) => set({ ...form, [k]: v })}
+              label="Other skill"
+              value={form.category}
+              maxLength={80}
+              onChangeText={(category) => set({ ...form, category })}
             />
-          ))}
+          ) : (
+            <Action
+              quiet
+              label="Other"
+              onPress={() => {
+                customize(true);
+                set({ ...form, category: "" });
+              }}
+            />
+          )}
+          {(Object.keys(form) as (keyof typeof form)[])
+            .filter((k) => k !== "category")
+            .map((k) => (
+              <Field
+                key={k}
+                label={k[0].toUpperCase() + k.slice(1)}
+                multiline={k === "description" || k === "outcomes"}
+                value={form[k]}
+                onChangeText={(v) => set({ ...form, [k]: v })}
+              />
+            ))}
         </Panel>
       )}
       {step === 4 && (
         <Panel>
           <Label title>{form.title}</Label>
+          <Label>{form.category}</Label>
           <Label>{form.description}</Label>
           <Label>{form.outcomes}</Label>
         </Panel>

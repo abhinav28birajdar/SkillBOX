@@ -79,8 +79,8 @@ export default function Coursework() {
       };
     },
     [id, teaching, filter, page].join("/"),
-    "submissions",
-    teaching ? undefined : "student=eq." + id,
+    "activity_updates",
+    "owner=eq." + id,
   );
   return (
     <Page title={teaching ? "Assignment review" : "Coursework"}>

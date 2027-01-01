@@ -5,15 +5,15 @@ import { Action, Label, Page, usePalette } from "@/components/platform/ui";
 const options = [
   {
     kind: "customer",
-    title: "Customer",
+    title: "Learner",
     icon: "book-outline",
     detail: "Learn a skill, explore courses and find classes on the map.",
     action: "Create learner account",
   },
   {
     kind: "business",
-    title: "Business",
-    icon: "storefront-outline",
+    title: "Coach",
+    icon: "easel-outline",
     detail:
       "Apply to teach, publish courses and share a public training venue once approved.",
     action: "Start instructor application",
@@ -23,7 +23,9 @@ export default function Role() {
   const c = usePalette();
   return (
     <Page title="How do you want to start?">
-      <Label muted>Choose how you’ll use SkillBOX.</Label>
+      <Label muted>
+        Choose where to start. Coaches can learn and teach with one account.
+      </Label>
       {options.map((o) => (
         <Pressable
           key={o.kind}
@@ -40,7 +42,7 @@ export default function Role() {
             gap: 12,
             borderRadius: 28,
             opacity: pressed ? 0.82 : 1,
-            backgroundColor: o.kind === "customer" ? c.tint : c.gold,
+            backgroundColor: o.kind === "customer" ? c.card : c.tint,
           })}
         >
           <View
@@ -53,22 +55,18 @@ export default function Role() {
             <View
               style={{
                 padding: 13,
-                backgroundColor: "#fffdf3",
+                backgroundColor: "#ffffff",
                 borderRadius: 20,
               }}
             >
-              <Ionicons color="#103e33" name={o.icon} size={27} />
+              <Ionicons color="#0083ff" name={o.icon} size={27} />
             </View>
-            <Ionicons
-              name="arrow-forward-circle"
-              size={34}
-              color={o.kind === "customer" ? c.ink : "#18362b"}
-            />
+            <Ionicons name="arrow-forward-circle" size={34} color={c.ink} />
           </View>
           <Text
             style={{
               fontFamily: c.title,
-              color: o.kind === "customer" ? c.ink : "#18362b",
+              color: c.ink,
               fontSize: 30 * c.scale,
               letterSpacing: -1,
             }}
@@ -78,7 +76,7 @@ export default function Role() {
           <Text
             style={{
               fontFamily: c.body,
-              color: o.kind === "customer" ? c.ink : "#18362b",
+              color: c.ink,
               fontSize: 16 * c.scale,
               lineHeight: 23 * c.scale,
             }}
@@ -88,7 +86,7 @@ export default function Role() {
           <Text
             style={{
               fontFamily: c.bold,
-              color: o.kind === "customer" ? c.ink : "#18362b",
+              color: c.ink,
               fontSize: 15 * c.scale,
             }}
           >

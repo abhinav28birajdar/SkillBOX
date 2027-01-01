@@ -61,7 +61,7 @@ export function Teaching({
       }));
     },
     id + mode,
-    mode === "Course questions" ? "posts" : undefined,
+    mode === "Course questions" ? "posts" : "activity_updates",
   );
   return (
     <Page title={mode}>

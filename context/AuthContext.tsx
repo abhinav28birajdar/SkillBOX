@@ -167,6 +167,25 @@ function useAccount() {
     profile: user,
     accessDenied: !!id && denied === id,
     canResume: !!id && paused === id,
+    saveProfile: async (
+      fields: Pick<
+        Row<"profiles">,
+        | "name"
+        | "username"
+        | "avatar"
+        | "skills"
+        | "bio"
+        | "interests"
+        | "goals"
+        | "level"
+      >,
+    ) => {
+      if (!id) throw Error("Sign in first");
+      const saved = await read(
+        db.from("profiles").update(fields).eq("id", id).select().single(),
+      );
+      setProfile((previous) => (previous?.id === saved.id ? saved : previous));
+    },
     loading,
     restoreError,
     retryRestore,

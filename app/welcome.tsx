@@ -2,7 +2,7 @@ import { Policies } from "@/components/platform/Policies";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View, Pressable } from "react-native";
-import { Artwork } from "@/components/platform/Artwork";
+import { LoginHero } from "@/components/platform/LoginHero";
 import { Page, Label, Action, usePalette } from "@/components/platform/ui";
 const tour = [
   [
@@ -22,7 +22,7 @@ export default function Welcome() {
   const [i, step] = useState(0),
     c = usePalette();
   return (
-    <Page title={tour[i][0]} back={false} hero={<Artwork scene={i} />}>
+    <Page title={tour[i][0]} back={false} hero={<LoginHero key={i} welcome />}>
       <Label muted>{tour[i][1]}</Label>
       <View
         style={{

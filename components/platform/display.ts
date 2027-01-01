@@ -21,18 +21,18 @@ export function palette(d: Display, system: string | null | undefined) {
   const dark = (d.theme === "system" ? system : d.theme) === "dark";
   const normal = dark
     ? {
-        paper: "#102420",
-        ink: "#fffaf0",
-        card: "#1c3430",
-        accent: "#a6e5c8",
-        muted: "#b5c9c2",
+        paper: "#0b1426",
+        ink: "#f8fbff",
+        card: "#17253b",
+        accent: "#83c4ff",
+        muted: "#b9cbe2",
       }
     : {
-        paper: "#f8f7f1",
-        ink: "#132e29",
+        paper: "#edf5ff",
+        ink: "#0c192e",
         card: "#ffffff",
-        accent: "#206451",
-        muted: "#536a62",
+        accent: "#005abd",
+        muted: "#495e77",
       };
   const bold = dark
     ? {
@@ -53,11 +53,12 @@ export function palette(d: Display, system: string | null | undefined) {
     ...(d.contrast ? bold : normal),
     scale: d.large ? 1.25 : 1,
     dark,
-    line: d.contrast ? bold.ink : dark ? "#38524a" : "#dce5de",
-    fill: dark ? "#b7e9d1" : "#123b33",
-    onFill: dark ? "#102420" : "#ffffff",
-    tint: dark ? "#264941" : "#d9efe3",
-    gold: "#ffda79",
+    blue: "#0083ff",
+    line: d.contrast ? bold.ink : dark ? "#2b405d" : "#dceafa",
+    fill: d.contrast ? bold.ink : "#0083ff",
+    onFill: d.contrast ? bold.paper : "#021125",
+    tint: dark ? "#203c5e" : "#daebff",
+    gold: "#cfe3ff",
     warn: dark ? "#ffb8a7" : "#9f3218",
   };
 }

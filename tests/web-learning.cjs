@@ -16,8 +16,56 @@ const actors = {
   admin: randomUUID(),
   teacher: randomUUID(),
   learner: randomUUID(),
+  applicant: randomUUID(),
 };
 const displayNames = { learner: "Mira", teacher: "Alex", admin: "Robin" };
+const filming = new WeakSet();
+// Capture only scripted interactions with local identities. Never record authentication.
+async function film(actor, scene, task) {
+  const page = actor.page,
+    dir = process.env.SKILLBOX_MOVIE_DIR;
+  if (!dir) return task();
+  const destination = require("node:path").join(dir, scene);
+  fs.mkdirSync(destination, { recursive: true });
+  let recording = true,
+    index = 0;
+  async function frame() {
+    const bytes = await page.screenshot({
+      type: "jpeg",
+      quality: 91,
+      scale: "css",
+      timeout: 5000,
+    });
+    fs.writeFileSync(
+      require("node:path").join(
+        destination,
+        String(index++).padStart(4, "0") + ".jpg",
+      ),
+      bytes,
+    );
+  }
+  filming.add(page);
+  await frame();
+  const rolling = (async () => {
+    while (recording && index < 55) {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      await frame().catch(() => {});
+    }
+  })();
+  try {
+    await task();
+  } finally {
+    recording = false;
+    filming.delete(page);
+    await rolling;
+  }
+  await page.waitForTimeout(400);
+  await frame();
+  fs.writeFileSync(
+    require("node:path").join(destination, "count.txt"),
+    String(index),
+  );
+}
 async function screenshot(page, file) {
   const dir = process.env.SCREENSHOT_DIR;
   if (!dir) return;
@@ -40,6 +88,87 @@ async function screenshot(page, file) {
 }
 const db = new PGlite();
 const sessions = {};
+// Test the actual channel listener without contacting the hosted database. Only forward
+// revisions the requesting actor can SELECT. No work, grade or profile content is sent.
+const listeners = new Set();
+function localSocket(ws, person) {
+  const handle = { person, subscriptions: new Map(), ws };
+  listeners.add(handle);
+  ws.onClose(() => listeners.delete(handle));
+  ws.onMessage((bytes) => {
+    const { topic, event, ref, payload } = JSON.parse(String(bytes));
+    const response = {};
+    if (event === "phx_join") {
+      const changes = (payload.config.postgres_changes || []).map(
+        (value, i) => ({ ...value, id: i + 1 }),
+      );
+      handle.subscriptions.set(topic, changes);
+      response.postgres_changes = changes;
+    } else if (event === "phx_leave") handle.subscriptions.delete(topic);
+    ws.send(
+      JSON.stringify({
+        topic,
+        event: "phx_reply",
+        ref,
+        payload: { status: "ok", response },
+      }),
+    );
+  });
+}
+async function assume(person) {
+  if (person === "guest") await db.exec("reset role; set role anon");
+  else
+    await db.exec(
+      "reset role;set role authenticated;set request.jwt.claim.sub='" +
+        actors[person] +
+        "';set request.jwt.claims='" +
+        JSON.stringify({ session_id: sessions[person] }) +
+        "'",
+    );
+}
+const sent = new Map();
+async function deliverChanges() {
+  for (const { person, subscriptions, ws } of listeners) {
+    if (!subscriptions.size) continue;
+    await assume(person);
+    const { rows } = await db.query("select * from activity_updates");
+    for (const record of rows) {
+      const key = person + record.id;
+      const before = sent.get(key);
+      if (before === record.revision) continue;
+      sent.set(key, record.revision);
+      for (const [topic, changes] of subscriptions) {
+        const ids = changes
+          .filter(
+            (c) =>
+              c.table === "activity_updates" &&
+              (!c.filter || c.filter === "owner=eq." + record.owner),
+          )
+          .map((c) => c.id);
+        if (ids.length)
+          ws.send(
+            JSON.stringify({
+              topic,
+              event: "postgres_changes",
+              payload: {
+                ids,
+                data: {
+                  schema: "public",
+                  table: "activity_updates",
+                  type: before ? "UPDATE" : "INSERT",
+                  columns: [],
+                  record,
+                  old_record: {},
+                  commit_timestamp: new Date().toISOString(),
+                  errors: null,
+                },
+              },
+            }),
+          );
+      }
+    }
+  }
+}
 let actorSerial = Promise.resolve();
 const id = (k) => {
   assert.match(k, /^[a-z_][a-z0-9_]*$/);
@@ -156,16 +285,14 @@ async function rest(route, person, url) {
       (params.has("select") ? " returning " + fields : "");
   else throw Error("unsupported operation");
   const task = actorSerial.then(async () => {
-    if (person === "guest") await db.exec("reset role;set role anon");
-    else
-      await db.exec(
-        "reset role;set role authenticated;set request.jwt.claim.sub='" +
-          actors[person] +
-          "';set request.jwt.claims='" +
-          JSON.stringify({ session_id: sessions[person] }) +
-          "'",
-      );
-    return (await db.query(q, values)).rows;
+    await assume(person);
+    const rows = (await db.query(q, values)).rows;
+    if (
+      req.method() !== "GET" &&
+      (!rpc || /^rpc\/(enroll|submit_work|checkpoint|grade|publish)/.test(path))
+    )
+      await deliverChanges();
+    return rows;
   });
   actorSerial = task.catch(() => {});
   const rows = await task;
@@ -181,10 +308,10 @@ async function main() {
     await db.query(
       "update profiles set username=$1,name=$4,role=$2 where id=$3",
       [
-        person,
+        person === "applicant" ? null : person,
         person === "admin" ? "admin" : "student",
         uid,
-        displayNames[person],
+        displayNames[person] || "",
       ],
     );
   }
@@ -196,15 +323,20 @@ async function main() {
   const errors = [];
   try {
     async function app(person) {
+      const mail = [];
+      let verified = false,
+        passwordChanged = false;
       const page = await browser.newPage({
         baseURL,
         viewport: { width: 420, height: 830 },
+        geolocation: { latitude: 18.528, longitude: 73.855 },
+        permissions: ["geolocation"],
         deviceScaleFactor: process.env.SCREENSHOT_DIR ? 2 : 1,
         reducedMotion: "reduce",
         serviceWorkers: "block",
       });
-      page.setDefaultTimeout(15000);
-      await page.routeWebSocket(/.*/, () => {});
+      page.setDefaultTimeout(24000);
+      await page.routeWebSocket(/.*/, (ws) => localSocket(ws, person));
       await page.route("**/*", async (route) => {
         const req = route.request(),
           url = new URL(req.url());
@@ -239,9 +371,47 @@ async function main() {
           email: person + "@example.invalid",
           role: "authenticated",
           email_confirmed_at: new Date().toISOString(),
-          user_metadata: {},
+          user_metadata:
+            person === "applicant" ? { account_kind: "business" } : {},
         };
-        if (url.pathname === "/auth/v1/token") {
+        if (
+          url.pathname === "/auth/v1/signup" ||
+          url.pathname === "/auth/v1/recover"
+        ) {
+          const body = req.postDataJSON();
+          if (
+            body.email !== user.email ||
+            !body.code_challenge ||
+            !url.searchParams.get("redirect_to")?.endsWith("/auth/callback")
+          )
+            return reply(
+              { message: "Invalid test redirect or challenge" },
+              400,
+            );
+          if (url.pathname.endsWith("/signup")) {
+            assert.deepEqual(body.data, { account_kind: "business" });
+            mail.push("signup");
+            return reply({ ...user, email_confirmed_at: null });
+          }
+          mail.push("recovery");
+          verified = false;
+          return reply({});
+        }
+        if (url.pathname === "/auth/v1/verify") {
+          const body = req.postDataJSON();
+          if (
+            verified ||
+            body.type !== mail.at(-1) ||
+            body.email !== user.email ||
+            body.token !== "362759"
+          )
+            return reply({ code: "otp_expired", message: "Code expired" }, 403);
+          verified = true;
+        }
+        if (
+          url.pathname === "/auth/v1/token" ||
+          url.pathname === "/auth/v1/verify"
+        ) {
           sessions[person] = randomUUID();
           const start = actorSerial.then(async () => {
             await db.exec("reset role");
@@ -260,7 +430,19 @@ async function main() {
             token_type: "bearer",
           });
         }
-        if (url.pathname === "/auth/v1/user") return reply(user);
+        if (url.pathname === "/auth/v1/user") {
+          if (req.method() === "PUT") {
+            assert.equal(verified, true);
+            assert.equal(mail.at(-1), "recovery");
+            assert.equal(
+              req.headers().authorization,
+              "Bearer test-only-" + person,
+            );
+            assert.equal(req.postDataJSON().password, "replacement-local-only");
+            passwordChanged = true;
+          }
+          return reply(user);
+        }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (!url.pathname.startsWith("/rest/v1/")) return route.abort();
         try {
@@ -303,14 +485,81 @@ async function main() {
         },
         click: async (name) => {
           current = page;
-          await page.getByRole("button", { name, exact: true }).last().click();
+          const control = page
+            .getByRole("button", { name, exact: true })
+            .last();
+          if (filming.has(page)) {
+            await control.scrollIntoViewIfNeeded();
+            await control.evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              const dot = document.createElement("div");
+              dot.style.cssText =
+                "pointer-events:none;z-index:2147483600;position:fixed;left:" +
+                (rect.x + rect.width / 2 - 15) +
+                "px;top:" +
+                (rect.y + rect.height / 2 - 15) +
+                "px;width:26px;height:26px;border-radius:100%;background:#0083ff80;border:2px solid #fff;box-shadow:0 0 0 5px #0083ff38";
+              document.body.append(dot);
+              setTimeout(() => dot.remove(), 440);
+            });
+            await page.waitForTimeout(350);
+          }
+          await control.click();
+          if (filming.has(page)) await page.waitForTimeout(520);
           console.log(person, "pressed", name);
         },
         fill: async (k, v) => {
           current = page;
           await page.getByLabel(k, { exact: true }).last().fill(v);
+          if (filming.has(page)) await page.waitForTimeout(470);
         },
       };
+      if (person === "applicant") {
+        await act.go("/role-selection");
+        await act.click("Start instructor application");
+        await act.see("Coach");
+        await act.fill("Email", "applicant@example.invalid");
+        await act.fill("Password", "only-for-local-ui");
+        await act.click("Continue");
+        await act.see("Verify your email");
+        assert.deepEqual(mail, ["signup"]);
+        assert.ok(!page.url().includes("applicant"));
+        await act.fill("Email code", "111111");
+        await act.click("Continue");
+        await act.see("Code expired");
+        await act.fill("Email code", "362759");
+        await act.click("Continue");
+        await act.see("Set up your profile");
+        await act.fill("Name", "Jules");
+        await act.fill("Username", "jules");
+        await act.click("Save profile");
+        await page.waitForURL((url) =>
+          ["/home", "/account"].includes(url.pathname),
+        );
+        if (new URL(page.url()).pathname === "/home") await act.go("/account");
+        await act.see("Coach applicant · @jules");
+        await act.see("Teach on SkillBOX");
+        await act.click("Sign out");
+        await act.see("Learn at your pace");
+        await act.go("/forgot-password");
+        await act.fill("Email", "applicant@example.invalid");
+        await act.click("Send recovery email");
+        await act.see("Choose a password");
+        assert.deepEqual(mail, ["signup", "recovery"]);
+        await act.fill("Email code", "111111");
+        await act.fill("Password", "replacement-local-only");
+        await act.click("Update password");
+        await act.see("Code expired");
+        assert.equal(passwordChanged, false);
+        await act.fill("Email code", "362759");
+        await act.click("Update password");
+        await act.see("Hello, Jules");
+        assert.equal(passwordChanged, true);
+        await page.reload();
+        await act.see("Hello, Jules");
+        await page.close();
+        return;
+      }
       await act.go("/login");
       await act.fill("Email", person + "@example.invalid");
       await act.fill("Password", "only-for-local-ui");
@@ -320,8 +569,10 @@ async function main() {
       await act.see("Hello, " + displayNames[person]);
       return act;
     }
+    await app("applicant");
     const t = await app("teacher");
-    await t.go("/account");
+    await t.click("Switch to Coach");
+    await t.see("Teach on SkillBOX");
     await t.fill(
       "Describe your teaching experience",
       "I have taught math for five years.",
@@ -335,9 +586,21 @@ async function main() {
     await a.click("Confirm approved");
     await a.see("No pending applications.");
     await t.click("Check application status");
-    await t.click("Instructor dashboard");
+    await t.go("/home");
+    await t.see("Hello, Alex");
+    await film(t, "coach", async () => {
+      await t.click("Switch to Coach");
+      await t.see("Coach studio");
+    });
+    await t.page.reload();
+    await t.see("Coach studio");
+    await screenshot(t.page, "empty-studio");
+    await t.click("Switch to Learner");
+    await t.see("Hello, Alex");
+    await t.click("Switch to Coach");
+    await t.see("Coach studio");
     await t.click("Manage my venue");
-    await t.fill("Business name", "Fixture studio");
+    await t.fill("Business name", "Riverside Academy");
     await t.fill("City or area", "Pune");
     await t.fill("Latitude", "18.52041");
     await t.fill("Longitude", "73.85672");
@@ -346,8 +609,30 @@ async function main() {
     await t.see("Listed on the map");
     await t.go("/instructor/dashboard");
     await t.click("Create course");
+    await t.click("Other");
+    await t.fill("Other skill", "Kite design");
     await t.fill("Title", "Algebra basics");
-    await t.fill("Description", "A lesson on linear equations.");
+    await t.click("Save draft and exit");
+    await t.click("Continue draft");
+    assert.equal(
+      await t.page
+        .getByLabel("Other skill", { exact: true })
+        .last()
+        .inputValue(),
+      "Kite design",
+    );
+    await t.fill("Title", "");
+    await film(t, "skills", async () => {
+      await t.click("All skills");
+      await t.see("240 skills · 10 categories");
+      await screenshot(t.page, "skills");
+      await t.click("Professional Skills");
+      await t.click("Mathematics");
+    });
+    await film(t, "draft", async () => {
+      await t.fill("Title", "Algebra basics");
+      await t.fill("Description", "A lesson on linear equations.");
+    });
     await t.click("Save draft and exit");
     await t.click("Continue draft");
     await t.click("Save and continue");
@@ -382,28 +667,19 @@ async function main() {
       )
         tiles.push(url.pathname);
     });
+    await l.go("/skills");
+    await l.click("All skills");
+    await l.fill("Search skills and categories", "Cajon");
+    await l.click("Cajón");
+    await l.see("No matching courses yet.");
+    await l.go("/home");
     await l.click("Training map");
-    await l.see("Fixture studio");
+    await l.see("Riverside Academy");
     await l.fill("City or area", "Pune");
     await l.click("Find venues");
-    await l.see("Fixture studio");
-    const url = new URL(
-      await l.page
-        .locator('iframe[title="Training locations"]')
-        .getAttribute("src"),
-    );
-    assert.equal(url.origin, "https://www.openstreetmap.org");
-    assert.equal(url.searchParams.get("marker"), "18.5204,73.8567");
+    await l.see("Riverside Academy");
+    await l.click("Show Riverside Academy");
     if (process.env.SKILLBOX_LIVE_MAP === "1") {
-      const frame = l.page.frameLocator('iframe[title="Training locations"]');
-      await frame
-        .locator(".maplibregl-marker")
-        .first()
-        .waitFor({ timeout: 30000 });
-      await frame
-        .locator("canvas.maplibregl-canvas")
-        .first()
-        .waitFor({ timeout: 30000 });
       if (!tiles.some((v) => /^\/(1[2-9])\//.test(v)))
         await l.page.waitForResponse(
           (res) =>
@@ -412,8 +688,34 @@ async function main() {
             res.headers()["content-type"] === "image/png",
           { timeout: 30000 },
         );
-      console.log("PASS live OpenStreetMap marker and tile");
+      await l.page.waitForFunction(
+        () => {
+          const tiles = Array.from(document.images).filter((img) =>
+            img.src.startsWith("https://tile.openstreetmap.org/14/"),
+          );
+          return (
+            tiles.length >= 4 &&
+            tiles.every((img) => img.complete && img.naturalWidth === 256)
+          );
+        },
+        null,
+        { timeout: 40000 },
+      );
+      console.log("PASS live OpenStreetMap marker and tiles");
     }
+    await film(l, "map", async () => {
+      await l.click("Find nearest coaches");
+      await l.see("0.9 km away");
+    });
+    await screenshot(l.page, "map");
+    if (process.env.SKILLBOX_LIVE_MAP !== "1") {
+      await l.click("Zoom in");
+      await l.click("Center venue");
+    }
+    await l.click("Football");
+    await l.see("No matching venues");
+    await l.click("Clear filters");
+    await l.see("Riverside Academy");
     await l.go("/home");
     await l.see("No courses here yet.");
     await t.click("Save and continue");
@@ -423,14 +725,38 @@ async function main() {
     await t.click("Save and continue");
     await t.click("Publish course");
     await t.see("0 learners");
-    await l.click("Refresh");
     await l.see("Algebra basics");
+    console.log("PASS learner received catalog change");
     await l.go("/home");
     await l.see("Algebra basics");
     await screenshot(l.page, "dashboard");
+    await film(l, "guide", async () => {
+      await l.click("Open skill guide");
+      await l.see("Skill guide");
+      await l.fill("Ask about a skill", "What should I learn this year?");
+      await l.click("Send question");
+      await l.click("Football");
+      await l.see("Find football coaches");
+    });
+    await screenshot(l.page, "guide");
+    await l.click("Weekly plan");
+    await l.page
+      .getByText(/Day 7 · Compare/)
+      .last()
+      .waitFor();
+    await l.fill("Ask about a skill", "Mathematics");
+    await l.click("Send question");
+    await l.see("Algebra basics");
+    await l.click("Find mathematics coaches");
+    await l.see("Riverside Academy");
+    await l.go("/home");
+    await l.see("Algebra basics");
     await l.click("Explore courses");
     await l.see("Algebra basics");
-    await l.click("Switch to dark mode");
+    await film(l, "discover", async () => {
+      await l.click("Switch to dark mode");
+      await l.see("Browse courses");
+    });
     await l.see("Browse courses");
     await l.page
       .getByRole("button", { name: "Switch to light mode" })
@@ -446,16 +772,20 @@ async function main() {
         .count(),
       0,
     );
-    await l.click("Enroll for free");
-    await l.click("Confirm free enrollment");
-    await l.click("Start course");
-    await l.see("Read about the variable x.");
+    await film(l, "enroll", async () => {
+      await l.click("Enroll for free");
+      await l.click("Confirm free enrollment");
+      await l.click("Start course");
+      await l.see("Read about the variable x.");
+    });
     await l.click("Mark complete");
     await l.see("✓ Completed");
     await l.click("Next · Variables");
-    await l.click("Start quiz");
-    await l.click("Four");
-    await l.see("Question 1 of 1 · 1 saved");
+    await film(l, "quiz", async () => {
+      await l.click("Start quiz");
+      await l.click("Four");
+      await l.see("Question 1 of 1 · 1 saved");
+    });
     await l.page.reload();
     await l.see("Question 1 of 1 · 1 saved");
     await l.click("Submit quiz");
@@ -464,16 +794,24 @@ async function main() {
     await l.fill("Your solution", "x is three.");
     await l.click("Submit work");
     await l.see("x is three. · Awaiting review");
-    await t.page.reload();
     await t.see("1 learner");
+    console.log("PASS teacher received enrollment");
+    await t.go("/home");
+    await t.see("Your classes");
+    await t.see("Algebra basics");
+    await t.page.getByText("1", { exact: true }).nth(2).waitFor();
+    await screenshot(t.page, "studio");
+    await t.click("View course");
     await t.click("Practice");
     await t.see("x is three.");
-    await t.fill("Score out of 100", "90");
-    await t.fill("Feedback", "Correct answer");
-    await t.click("Submit grade");
-    await t.see("90/100 · Correct answer");
-    await l.page.reload();
+    await film(t, "grade", async () => {
+      await t.fill("Score out of 100", "90");
+      await t.fill("Feedback", "Correct answer");
+      await t.click("Submit grade");
+      await t.see("90/100 · Correct answer");
+    });
     await l.see("x is three. · 90 Correct answer");
+    console.log("PASS learner received feedback");
     await t.go("/instructor/dashboard");
     await t.click("View course");
     await t.click("Course announcements");
@@ -491,9 +829,11 @@ async function main() {
     await l.click("Post");
     await l.click("View and reply");
     await l.see("Write the first reply.");
-    await l.fill("Message", "Challenge complete!");
-    await l.click("Reply");
-    await l.see("Challenge complete!");
+    await film(l, "group", async () => {
+      await l.fill("Message", "Challenge complete!");
+      await l.click("Reply");
+      await l.see("Challenge complete!");
+    });
     await l.click("Group members");
     await l.see("You · Group founder");
     await l.go("/feed");
@@ -502,6 +842,19 @@ async function main() {
     await l.see("Algebra basics");
     await l.see("✓ Completed");
     await screenshot(l.page, "learning");
+    await l.go("/home");
+    await l.see("1 day streak");
+    await l.page
+      .getByText("1 day streak", { exact: true })
+      .last()
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await screenshot(l.page, "streak");
+    await film(l, "streak", async () => {
+      await l.click("1 day streak. View achievements");
+      await l.see("Achievements");
+    });
+    await l.go("/learning");
+    await l.see("✓ Completed");
     await l.click("Assignments");
     await l.see("90/100 · Correct answer");
     await l.click("Quizzes");

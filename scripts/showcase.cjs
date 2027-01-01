@@ -55,10 +55,10 @@ async function capture() {
     });
     await stage.setContent(
       `<!doctype html><style>
- body{margin:0;height:1060px;background:#f2f2e8;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:48px}
- body:before,body:after{content:"";position:absolute;border-radius:100%;height:1260px;width:1260px;background:#bce6d3;left:-480px;top:-260px}
- body:after{background:#ffdc79;left:700px;top:160px}
- figure{z-index:1;margin:0;border:9px solid #122723;border-radius:51px;overflow:hidden;box-shadow:0 30px 40px #0e332c32,0 12px 16px #14292020;background:#122723}
+ body{margin:0;height:1060px;background:#eef6ff;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:48px}
+ body:before,body:after{content:"";position:absolute;border-radius:100%;height:1260px;width:1260px;background:#bddfff;left:-480px;top:-260px}
+ body:after{background:#0083ff;left:700px;top:160px}
+ figure{z-index:1;margin:0;border:9px solid #081829;border-radius:51px;overflow:hidden;box-shadow:0 30px 40px #0e332c32,0 12px 16px #14292020;background:#081829}
  img{display:block;width:390px;height:848px;border-radius:41px}
  figure:first-child{transform:translateY(24px) rotate(-3deg)}
  figure:nth-child(2){transform:translateY(-31px)}
@@ -75,14 +75,14 @@ async function capture() {
       Promise.all([...document.images].map((i) => i.decode())),
     );
     await stage.screenshot({ path: path.join(out, "skillbox-preview.png") });
-    const pages = ["dashboard", "discovery", "learning"].map((name) =>
+    const pages = ["dashboard", "discovery", "studio"].map((name) =>
       path.join(out, name + ".png"),
     );
     if (pages.every((file) => fs.existsSync(file))) {
       await stage.setContent(
         `<!DOCTYPE html><style>
-        body{margin:0;background:linear-gradient(112deg,#daeee4 0 40%,#ffdf89 40% 70%,#f7f4e9 70%);display:flex;align-items:center;justify-content:center;height:1060px;gap:46px}
-        figure{margin:0;border:9px solid #102420;background:#102420;border-radius:49px;box-shadow:0 22px 38px #173e3338,0 6px 10px #173e331a}
+        body{margin:0;background:linear-gradient(112deg,#dceeff 0 40%,#0083ff 40% 70%,#acd6ff 70%);display:flex;align-items:center;justify-content:center;height:1060px;gap:46px}
+        figure{margin:0;border:9px solid #081829;background:#081829;border-radius:49px;box-shadow:0 22px 38px #173e3338,0 6px 10px #173e331a}
         figure:nth-child(2){transform:translateY(-32px)}
         img{display:block;object-fit:contain;width:420px;height:830px;border-radius:40px}
       </style>` +

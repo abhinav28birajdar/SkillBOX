@@ -6,7 +6,7 @@ import type { Provider } from "./provider";
 import { useAuth } from "@/context/AuthContext";
 import { Action, Label, Page, Panel, Field } from "./ui";
 import { db } from "@/lib/client";
-import { Artwork } from "./Artwork";
+import { LoginHero } from "./LoginHero";
 
 const titles = {
   login: "Welcome back",
@@ -139,11 +139,14 @@ export function Access({
   return (
     <Page
       title={titles[mode]}
-      hero={mode === "login" ? <Artwork scene={1} compact /> : undefined}
+      hero={mode === "login" ? <LoginHero /> : undefined}
     >
       <Panel>
+        {mode === "login" && (
+          <Label muted>One account for learning and coaching.</Label>
+        )}
         {mode === "signup" && (
-          <Label title>{intent === "teach" ? "Business" : "Customer"}</Label>
+          <Label title>{intent === "teach" ? "Coach" : "Learner"}</Label>
         )}
         {mode === "signup" && intent === "teach" && (
           <Label>
@@ -168,6 +171,7 @@ export function Access({
           <Field
             label="Email"
             autoComplete="email"
+            autoCorrect={false}
             keyboardType="email-address"
             value={email}
             onChangeText={setEmail}
@@ -184,6 +188,9 @@ export function Access({
         {!["verify", "forgot"].includes(mode) && (
           <Field
             label="Password"
+            autoComplete={
+              mode === "login" ? "current-password" : "new-password"
+            }
             secureTextEntry
             value={password}
             onChangeText={setPassword}

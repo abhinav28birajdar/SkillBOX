@@ -1,16 +1,51 @@
 # SkillBOX
 
-Learn a skill, join a class or publish a course. SkillBOX runs on Expo Router and Supabase. Choose **Customer** to learn or **Business** to apply to teach. The same account can take courses while an application is under review.
+Learn a skill, find a local coach or teach a class. **Learner** brings together lessons, streaks and practice ideas. **Coach studio** tracks published courses, unique learners and work waiting for a grade. Approved coaches can switch between both dashboards without signing out.
 
-![SkillBOX Home, dark mode course discovery and a learner’s course progress](docs/screenshots/learning-preview.png)
+[Open the Expo web preview](https://skillbox-abhinav28birajdar--l0vkey47ca.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
 
-These phone-sized screenshots show the running web app with a local test learner and class. The test data stays in an isolated database.
+![Learner Home in light mode, Explore in dark mode and Coach studio](docs/screenshots/learning-preview.png)
 
-![SkillBOX welcome screen, dark mode Customer and Business options, and sign-in screen](docs/screenshots/skillbox-preview.png)
+## See a class from both sides
 
-These are captures of the running web export at phone dimensions. The illustrations, Fraunces and DM Sans are bundled with the app. Recreate the preview with `node scripts/showcase.cjs` after the web setup below.
+[![Play the SkillBOX walkthrough](docs/screenshots/walkthrough-cover.png)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4)
 
-The [signed Android testing pre-release](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.1) predates this interface. Current changes are under verification. See the [integration audit](docs/AUDIT.md), [route matrix](docs/routes.md) and [deployment guide](DEPLOYMENT.md) before deploying.
+The [silent walkthrough](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) follows a coach starting a course and a learner exploring skills, finding a venue, enrolling, taking a quiz and receiving assignment feedback. It combines screen recordings and stills from the phone-sized web app. The accounts, location and example class are isolated test fixtures. The production catalogue contains only courses coaches publish.
+
+## Find a skill
+
+The same searchable picker is available in discovery, course creation, learning preferences, the guide and the training map. Tap **All skills** to browse a category. Coaches can choose **Other** to name a subject outside the list.
+
+| Category | Skills | Examples |
+| --- | ---: | --- |
+| Sports | 30 | Cricket, Tennis, Rugby |
+| Musical Instruments | 25 | Piano, Violin, Harmonium |
+| Singing & Music | 15 | Ear training, Songwriting, Mastering audio |
+| Dance | 20 | Ballet, Contemporary dance, Kuchipudi |
+| Art & Creativity | 25 | Photography, Drawing, Digital painting |
+| Technology | 30 | Python, TypeScript, HTML |
+| Fitness & Adventure | 20 | Hiking, Pilates, Mobility training |
+| Hobbies & Lifestyle | 25 | Chess, Gardening, Flower arranging |
+| Professional Skills | 30 | Public speaking, Project management, Time management |
+| Languages | 20 | Hindi, Tamil, Gujarati |
+| **Total** | **240** | [Full directory](docs/skills.md) |
+
+The skill guide runs locally. It matches topics to practice suggestions and helps plan a week of study. Search results and venue listings come from Supabase.
+
+![Welcome, learner or coach selection in dark mode, and sign-in](docs/screenshots/skillbox-preview.png)
+
+## Release status
+
+The [signed Android testing pre-release](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.1) predates this interface. [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/workflows/verify.yml) cover the repository. External email delivery, remote push and independent signed-in device checks remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
+
+## Guides
+
+| Topic | Documentation |
+|---|---|
+| App and data | [Architecture](ARCHITECTURE.md) · [Schema](DATABASE_SCHEMA.md) · [API](API_DOCUMENTATION.md) |
+| Learning | [Accounts](AUTHENTICATION.md) · [Courses](COURSE_MANAGEMENT.md) · [Video](VIDEO_INFRASTRUCTURE.md) · [Notifications](NOTIFICATION_SYSTEM.md) · [Free enrollment](PAYMENT_INTEGRATION.md) |
+| Operations | [Security](SECURITY.md) · [CI and distribution](CI_CD.md) · [Deployment](DEPLOYMENT.md) · [Backup and recovery](BACKUP_AND_RECOVERY.md) |
+| History | [Baseline audit](docs/AUDIT.md) · [Original routes](docs/routes.md) · [Changelog](CHANGELOG.md) |
 
 ## Development
 
@@ -24,15 +59,19 @@ Use a configured export, Chrome and Node 22. Install the isolated test dependenc
 
 [Compact light layout](docs/screenshots/light-welcome.png) · [Wide dark layout](docs/screenshots/dark-welcome.png)
 
-Run `node tests/web-learning.cjs` with the same setup. The browser test uses isolated accounts, an intercepted Auth and REST transport, and a temporary database running the SQL migrations. It exercises approval, venue discovery, drafts, enrollment, timed quiz restoration, submissions, grading, class announcements, group discussions and logout. Set `SKILLBOX_LIVE_MAP=1` to check the OpenStreetMap marker and tiles over the network. To recreate both previews, set `SCREENSHOT_DIR` to `.cache/review` for both browser tests and then run `node scripts/showcase.cjs` with the same setting. Live Auth, device push, Storage and email delivery need separate checks.
+Set `SKILLBOX_LIVE_CATALOG=1` for the guest test to check the actual public course endpoint, including the empty catalogue when no course has been published. It does not submit a registration.
+
+Run `node tests/web-learning.cjs` with the same setup. The browser test uses isolated accounts, intercepted Auth, REST and Realtime transports, and a temporary database running the SQL migrations. It exercises approval, venue discovery, drafts, enrollment, timed quiz restoration, submissions, grading, class announcements, group discussions and logout. Set `SKILLBOX_LIVE_MAP=1` to check the OpenStreetMap marker and tiles over the network. To recreate both previews, set `SCREENSHOT_DIR` to `.cache/review` for both browser tests and then run `node scripts/showcase.cjs` with the same setting. Live Auth, device push, Storage and email delivery need separate checks.
+
+For the [video renderer](scripts/walkthrough.cjs), set `SKILLBOX_MOVIE_DIR` to the `scenes` folder under `SCREENSHOT_DIR` before running the learning test. Run `node scripts/showcase.cjs`, then `node scripts/walkthrough.cjs` with FFmpeg on PATH or its executable path in `FFMPEG`. Record only test identities. Check a deployed build with `node scripts/hosted-smoke.cjs <Expo URL>`.
 
 ## Pilot
 
-From Welcome, open Explore free courses to browse published summaries. Selecting a course takes a guest through sign-in. After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. After approval, select Check application status. Open Instructor dashboard to start a course. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
+From Welcome, open Explore free courses to browse published summaries. Selecting a course takes a guest through sign-in. After confirming your email, choose a unique username and complete your profile. In Profile, apply to teach. After approval, select Check application status. Switch to Coach studio and select Create course. Choose a skill or select Other and enter your own. Save the title and description, add lessons in order, confirm free access, review and publish. Use a different learner account to check discovery and enrollment. Private lessons require enrollment. Use only licensed content.
 
 Learners can pause their account in Privacy. Sync offline notes first. On a fresh sign-in, choose Resume my account to regain access. Profile visibility, leaderboard sharing and push stay off until you turn them back on.
 
-An approved instructor can share a public training venue from the instructor dashboard. Enter decimal coordinates, preview the location, then confirm publication. Open Training map from Home or Explore to find venues by city. The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and requires an internet connection. No device location permission is requested.
+An approved instructor can share a public training venue from the instructor dashboard. Enter decimal coordinates, preview the location, then confirm publication. Open Training map from Home or Explore to find venues by city. The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and requires an internet connection. Find nearest coaches requests foreground location on demand and sorts by approximate straight-line distance on the device. Searching by city works without permission. The displayed map area is visible to the tile provider.
 
 ## License
 

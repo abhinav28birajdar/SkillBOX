@@ -1,6 +1,12 @@
 // Generated from the migrated PostgreSQL catalog by npm run types:db.
 export type Row<T extends keyof Tables> = Tables[T]["Row"];
 type Tables = {
+  activity_updates: {
+    Row: { id: string; owner: string | null; revision: string };
+    Insert: { id?: string; owner?: string | null; revision?: string };
+    Update: Partial<Tables["activity_updates"]["Insert"]>;
+    Relationships: [];
+  };
   announcements: {
     Row: {
       id: string;

@@ -58,9 +58,33 @@ async function check() {
       await click("About SkillBOX");
       await see("About SkillBOX");
       await page.goto("/welcome");
+      if (process.env.SKILLBOX_LIVE_CATALOG === "1") {
+        const result = page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            new URL(r.url()).pathname === "/rest/v1/rpc/browse_courses",
+        );
+        await click("Explore free courses");
+        const response = await result;
+        assert.equal(response.status(), 200);
+        const summaries = JSON.parse(await response.json());
+        assert.ok(Array.isArray(summaries));
+        if (summaries.length) {
+          await see(summaries[0].title);
+          await click("Sign in to view course");
+          await see("Welcome back");
+        } else await see("No courses here yet");
+        await page.goto("/welcome");
+      }
+      await click("Get started");
+      await click("Start instructor application");
+      await see("Create your account");
+      await see("Coach");
+      await page.goto("/welcome");
       await click("Get started");
       await click("Create learner account");
       await see("Create your account");
+      await see("Learner");
       await click("Continue");
       await see("Enter a valid email address.");
       await page.goto("/login");

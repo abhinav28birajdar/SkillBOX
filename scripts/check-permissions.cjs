@@ -11,7 +11,8 @@ for (const key of [
   "NSMicrophoneUsageDescription",
   "NSMotionUsageDescription",
   "NSContactsUsageDescription",
-  "NSLocationWhenInUseUsageDescription",
+  "NSLocationAlwaysUsageDescription",
+  "NSLocationAlwaysAndWhenInUseUsageDescription",
 ])
   assert.ok(!plist[key], key);
 const permissions = android.manifest.manifest["uses-permission"].map(
@@ -25,8 +26,8 @@ for (const key of [
   "SYSTEM_ALERT_WINDOW",
   "READ_EXTERNAL_STORAGE",
   "WRITE_EXTERNAL_STORAGE",
-  "ACCESS_COARSE_LOCATION",
-  "ACCESS_FINE_LOCATION",
+  "ACCESS_BACKGROUND_LOCATION",
+  "FOREGROUND_SERVICE_LOCATION",
   "READ_CONTACTS",
   "USE_FINGERPRINT",
   "USE_BIOMETRIC",
@@ -39,4 +40,14 @@ assert.ok(
       p["tools:node"] !== "remove",
   ),
 );
+assert.ok(plist.NSLocationWhenInUseUsageDescription);
+assert.ok(!plist.UIBackgroundModes?.includes("location"));
+for (const name of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"])
+  assert.ok(
+    permissions.some(
+      (p) =>
+        p["android:name"] === "android.permission." + name &&
+        p["tools:node"] !== "remove",
+    ),
+  );
 console.log("Native permission configuration passed");

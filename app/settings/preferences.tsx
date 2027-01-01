@@ -1,3 +1,4 @@
+import { TopicShelf } from "@/components/platform/TopicShelf";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -65,6 +66,25 @@ function Plan({ prefs }: { prefs: Row<"preferences"> | null }) {
     <>
       <Panel>
         <Label title>What would you like to learn?</Label>
+        <TopicShelf
+          heading=""
+          choose={([name]) =>
+            setInterests((prev) => {
+              const list = prev
+                .split(",")
+                .map((v) => v.trim())
+                .filter(Boolean);
+              const match = (item: string) =>
+                item.toLowerCase() === name.toLowerCase();
+              const next = (
+                list.some(match)
+                  ? list.filter((x) => !match(x))
+                  : [...list, name]
+              ).join(", ");
+              return next.length <= 500 ? next : prev;
+            })
+          }
+        />
         <Field
           label="Interests, separated by commas"
           value={interests}

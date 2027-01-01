@@ -1,5 +1,9 @@
 # Unreleased SkillBOX integration
 
+The Learner and Coach onboarding paths share one account system. Guest course search returns to the selected course after sign-in. Home, My Learning, Explore, the focus timer and venue discovery share light and dark themes. Profile editing is separate from the profile overview. Learners can temporarily pause and recover their accounts with a new session.
+
+Added class announcements, group replies, a privacy-aware directory, an activity feed and assignment and quiz history. The browser scenarios exercise these flows with isolated identities. Updated the production dependency lock for tar and ua-parser-js. The [screen index](docs/coverage.md) records the outstanding limits.
+
 Native sign-in now stores large sessions across encrypted entries and offers a retry after a failed restore. Email verification offers resend and a return to sign-in. Instructors can refresh approval status and save a draft before leaving. Enrolled learners can open their next unfinished lesson. Android builds validate the Firebase client configuration, and foreground alerts check the signed-in recipient. Live external mail, remote delivery and independent account tests remain pending.
 
 Added a clean Supabase schema, shared authentication, course and assessment workflows, instructor review, private messages, reservations, local policy tests and EAS profiles. See docs/AUDIT.md for limitations.
@@ -391,3 +395,5 @@ All critical errors have been resolved. The remaining theme import updates are n
 **Generated:** December 12, 2025
 **Version:** 5.0.0
 **Status:** Production Ready 🚀
+
+The new dashboards include a learner streak and class totals for coaches. Switching workspaces preserves the user’s identity and permissions. The shared skill directory supports coach-defined subjects, topic search and local practice guidance. The training map supports venue markers, optional proximity sorting, zoom, panning and directions. Supabase now sends scoped refresh signals for publication, enrollment, lesson progress and grading.

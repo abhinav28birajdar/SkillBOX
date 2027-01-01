@@ -1,3 +1,4 @@
+import { TopicShelf } from "@/components/platform/TopicShelf";
 import { useState } from "react";
 import { router } from "expo-router";
 import { db, read } from "@/lib/client";
@@ -50,6 +51,11 @@ export default function Browse() {
         Browse free courses. Sign in to meet your instructor, view the
         curriculum and join a class.
       </Label>
+      <TopicShelf
+        heading=""
+        selected={term}
+        choose={([name]) => search(name === term ? "" : name)}
+      />
       <SearchBox
         label="Search courses"
         placeholder="Skill, subject or language"

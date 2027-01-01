@@ -23,42 +23,48 @@ export default function Detail() {
     value: v,
     status,
     refresh,
-  } = useRows(async () => {
-    const course = await read(
-      db.from("courses").select("*").eq("id", id).single(),
-    );
-    const [lessons, roster, saved, reviews, teacher, progress] =
-      await Promise.all([
-        read(db.from("lessons").select("*").eq("course", id).order("position")),
-        read(db.from("enrollments").select("student").eq("course", id)),
-        read(db.from("wishlist").select("course").eq("course", id)),
-        read(db.from("reviews").select("*").eq("course", id)),
-        read(db.rpc("person", { person_id: course.teacher })),
-        read(db.from("progress").select("*").eq("student", user!.id)),
-      ]);
-    const preview =
-      !lessons.length && course.status === "published"
-        ? (JSON.parse(await read(db.rpc("syllabus", { cid: id }))) as {
-            title: string;
-            module: string;
-            position: number;
-            kind: string;
-          }[])
-        : [];
-    return {
-      preview,
-      course,
-      lessons,
-      roster,
-      saved,
-      reviews,
-      teacher: teacher[0],
-      progress,
-      own: course.teacher === user!.id,
-      enrolled: roster.some((e) => e.student === user!.id),
-      next: nextLesson(lessons, progress),
-    };
-  }, id);
+  } = useRows(
+    async () => {
+      const course = await read(
+        db.from("courses").select("*").eq("id", id).single(),
+      );
+      const [lessons, roster, saved, reviews, teacher, progress] =
+        await Promise.all([
+          read(
+            db.from("lessons").select("*").eq("course", id).order("position"),
+          ),
+          read(db.from("enrollments").select("student").eq("course", id)),
+          read(db.from("wishlist").select("course").eq("course", id)),
+          read(db.from("reviews").select("*").eq("course", id)),
+          read(db.rpc("person", { person_id: course.teacher })),
+          read(db.from("progress").select("*").eq("student", user!.id)),
+        ]);
+      const preview =
+        !lessons.length && course.status === "published"
+          ? (JSON.parse(await read(db.rpc("syllabus", { cid: id }))) as {
+              title: string;
+              module: string;
+              position: number;
+              kind: string;
+            }[])
+          : [];
+      return {
+        preview,
+        course,
+        lessons,
+        roster,
+        saved,
+        reviews,
+        teacher: teacher[0],
+        progress,
+        own: course.teacher === user!.id,
+        enrolled: roster.some((e) => e.student === user!.id),
+        next: nextLesson(lessons, progress),
+      };
+    },
+    id + "." + user?.id,
+    "activity_updates",
+  );
   const viewer = user?.id,
     record = v && !v.own && v.course.status === "published";
   useEffect(() => {

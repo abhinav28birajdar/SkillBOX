@@ -210,57 +210,66 @@ export default function Lesson() {
     value: v,
     status,
     refresh,
-  } = useRows(async () => {
-    const lesson = await read(
-      db.from("lessons").select("*").eq("id", lid).single(),
-    );
-    const [course, progress, notes, work, attempts] = await Promise.all([
-      read(
-        db.from("courses").select("teacher").eq("id", lesson.course).single(),
-      ),
-      read(
-        db
-          .from("progress")
-          .select("*")
-          .eq("lesson", lid)
-          .eq("student", user!.id)
-          .maybeSingle(),
-      ),
-      read(db.from("notes").select("*").eq("lesson", lid).order("seconds")),
-      read(db.from("submissions").select("*").eq("lesson", lid)),
-      read(
-        db.from("attempts").select("*").eq("lesson", lid).order("created_at"),
-      ),
-    ]);
-    return {
-      next: await read(
-        db
-          .from("lessons")
-          .select("id,title")
-          .eq("course", lesson.course)
-          .gt("position", lesson.position)
-          .order("position")
-          .limit(1)
-          .maybeSingle(),
-      ),
-      marked: await read(
-        db.from("bookmarks").select("seconds").eq("lesson", lid).maybeSingle(),
-      ),
-      lesson,
-      progress,
-      notes,
-      work,
-      attempts,
-      teacher: course.teacher === user!.id,
-      url: lesson.media
-        ? (
-            await read(
-              db.storage.from("lessons").createSignedUrl(lesson.media, 3600),
-            )
-          ).signedUrl
-        : null,
-    };
-  }, lid);
+  } = useRows(
+    async () => {
+      const lesson = await read(
+        db.from("lessons").select("*").eq("id", lid).single(),
+      );
+      const [course, progress, notes, work, attempts] = await Promise.all([
+        read(
+          db.from("courses").select("teacher").eq("id", lesson.course).single(),
+        ),
+        read(
+          db
+            .from("progress")
+            .select("*")
+            .eq("lesson", lid)
+            .eq("student", user!.id)
+            .maybeSingle(),
+        ),
+        read(db.from("notes").select("*").eq("lesson", lid).order("seconds")),
+        read(db.from("submissions").select("*").eq("lesson", lid)),
+        read(
+          db.from("attempts").select("*").eq("lesson", lid).order("created_at"),
+        ),
+      ]);
+      return {
+        next: await read(
+          db
+            .from("lessons")
+            .select("id,title")
+            .eq("course", lesson.course)
+            .gt("position", lesson.position)
+            .order("position")
+            .limit(1)
+            .maybeSingle(),
+        ),
+        marked: await read(
+          db
+            .from("bookmarks")
+            .select("seconds")
+            .eq("lesson", lid)
+            .maybeSingle(),
+        ),
+        lesson,
+        progress,
+        notes,
+        work,
+        attempts,
+        teacher: course.teacher === user!.id,
+        url: lesson.media
+          ? (
+              await read(
+                db.storage.from("lessons").createSignedUrl(lesson.media, 3600),
+              )
+            ).signedUrl
+          : null,
+      };
+    },
+    lid,
+    "activity_updates",
+    "owner=eq." + user!.id,
+  );
   return (
     <Page title={v?.lesson.title || "Lesson"}>
       {status}

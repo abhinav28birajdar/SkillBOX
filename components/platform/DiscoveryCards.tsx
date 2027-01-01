@@ -35,12 +35,12 @@ export function Tools({
         >
           <Ionicons
             name={icon}
-            color={i % 3 === 1 ? "#172e28" : c.ink}
+            color={i % 3 === 1 ? "#102749" : c.ink}
             size={25}
           />
           <Text
             style={{
-              color: i % 3 === 1 ? "#172e28" : c.ink,
+              color: i % 3 === 1 ? "#102749" : c.ink,
               fontFamily: c.bold,
               fontSize: 13 * c.scale,
               textAlign: "center",
@@ -204,7 +204,7 @@ export function FocusCard({
       }
     >
       <LinearGradient
-        colors={["#133931", "#245848"]}
+        colors={["#0044a0", "#0083ff"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: 29, overflow: "hidden", padding: 21, gap: 12 }}
@@ -225,17 +225,17 @@ export function FocusCard({
             viewBox="0 0 156 186"
             preserveAspectRatio="xMaxYMax meet"
           >
-            <Circle cx="120" cy="114" r="73" fill="#a7e0c3" />
+            <Circle cx="120" cy="114" r="73" fill="#b8e4ff" />
             <Circle cx="111" cy="85" r="46" fill="#ffda75" />
-            <Path d="M15 192Q11 144 88 112T198 110V193" fill="#4d9480" />
+            <Path d="M15 192Q11 144 88 112T198 110V193" fill="#64aaff" />
             <Path
               d="M40 193L105 100L120 100L77 193 M109 193L135 100L147 100L147 193"
-              fill="#c1e6d7"
+              fill="#d7ecff"
             />
             <Path
               d="M91 104V32L145 43L92 65Z"
               strokeWidth="4"
-              stroke="#132f29"
+              stroke="#093064"
               fill="#ffb38b"
             />
             <Path
@@ -249,7 +249,7 @@ export function FocusCard({
             fontFamily: c.bold,
             fontSize: 12 * c.scale,
             letterSpacing: 1.1,
-            color: "#b7e9d1",
+            color: "#e2efff",
           }}
         >
           {next
@@ -263,7 +263,7 @@ export function FocusCard({
           style={{
             maxWidth: "66%",
             fontFamily: c.title,
-            color: "#fffaf0",
+            color: "#ffffff",
             fontSize: 26 * c.scale,
             letterSpacing: -0.7,
             lineHeight: 31 * c.scale,
@@ -292,12 +292,12 @@ export function FocusCard({
           <Ionicons
             name={next ? "play" : "arrow-forward"}
             size={16}
-            color="#172e28"
+            color="#102749"
           />
           <Text
             style={{
               fontSize: 14 * c.scale,
-              color: "#172e28",
+              color: "#102749",
               fontFamily: c.bold,
               flexShrink: 1,
             }}
@@ -335,7 +335,7 @@ export function CourseCard({
       <View
         style={{
           height: 125,
-          backgroundColor: ["#cceadd", "#ffdf92", "#dcdaf6"][seed],
+          backgroundColor: ["#d4e9ff", "#ffdf92", "#dcdaf6"][seed],
         }}
       >
         <Svg
@@ -348,7 +348,7 @@ export function CourseCard({
             cx="290"
             cy="80"
             r="112"
-            fill={["#9ed4bb", "#f9bf76", "#bcb8ea"][seed]}
+            fill={["#98c8ff", "#f9bf76", "#bcb8ea"][seed]}
           />
           <Path
             d="M-10 78 C72 32 135 169 238 60 S360 91 400 28"
@@ -358,33 +358,33 @@ export function CourseCard({
             strokeDasharray="6 7"
           />
           <G transform="translate(236,1) rotate(12 40 60)">
-            <Rect x="1" y="13" width="79" height="102" rx="9" fill="#23443e" />
+            <Rect x="1" y="13" width="79" height="102" rx="9" fill="#153363" />
             <Rect
               x="7"
               y="9"
               width="79"
               height="102"
               rx="9"
-              stroke="#23443e"
+              stroke="#153363"
               strokeWidth="3"
               fill="#fffbed"
             />
             <Path
               d="M26 35H65M26 46H53M26 85H65"
               strokeWidth="4"
-              stroke="#23443e"
+              stroke="#153363"
               strokeLinecap="round"
             />
             <Circle cx="45" cy="70" r="12" fill="#feb451" />
-            <Circle cx="59" cy="70" r="12" fill="#72bda3" opacity=".9" />
+            <Circle cx="59" cy="70" r="12" fill="#0083ff" opacity=".9" />
           </G>
           <Path
             d="M179 69l14-33 20-11 3 24-16 32-21-12z"
             fill="#ffb269"
-            stroke="#21483b"
+            stroke="#153363"
             strokeWidth="3"
           />
-          <Path d="M209 82L183 127 164 116 185 69Z" fill="#21483b" />
+          <Path d="M209 82L183 127 164 116 185 69Z" fill="#153363" />
         </Svg>
         <View
           style={{
@@ -401,7 +401,7 @@ export function CourseCard({
             style={{
               fontFamily: c.bold,
               fontSize: 13 * c.scale,
-              color: "#15382e",
+              color: "#102749",
             }}
           >
             {manage

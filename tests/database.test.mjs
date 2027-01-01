@@ -90,6 +90,13 @@ test("SkillBOX database boundary", async (t) => {
   await sql("select moderate($1,'approved','Verified credentials')", teacher);
   await login(teacher);
   await sql(venue);
+  assert.deepEqual(await sql("select * from activity_updates"), []);
+  await db.exec("reset role;set role anon");
+  await assert.rejects(
+    sql("select * from activity_updates"),
+    /permission denied/,
+  );
+  await login(teacher);
   await assert.rejects(sql("select pause_account()"), /learner/);
   await assert.rejects(
     sql("update venues set lat_e4=910000"),
@@ -103,6 +110,17 @@ test("SkillBOX database boundary", async (t) => {
   );
   await login(teacher);
   await sql("update venues set listed=true");
+  assert.deepEqual(await sql("select owner from activity_updates"), [
+    { owner: null },
+  ]);
+  await assert.rejects(
+    sql("insert into activity_updates(owner) values (auth.uid())"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    sql("update activity_updates set revision=gen_random_uuid()"),
+    /permission denied/,
+  );
   await sql("update profiles set visible=true where id=auth.uid()");
   await login(student);
   assert.deepEqual(await sql("select name from venues"), [
@@ -233,6 +251,24 @@ test("SkillBOX database boundary", async (t) => {
   await login(other);
   assert.deepEqual(await sql("select * from recent_courses"), []);
   await login(student);
+  const signal =
+    "select revision from activity_updates where owner is not null";
+  const enrolledSignal = (await one(signal)).revision;
+  assert.deepEqual(
+    await sql("select owner from activity_updates where owner is not null"),
+    [{ owner: student }],
+  );
+  await login(teacher);
+  assert.deepEqual(
+    await sql("select owner from activity_updates where owner is not null"),
+    [{ owner: teacher }],
+  );
+  const rosterSignal = (await one(signal)).revision;
+  await login(other);
+  assert.deepEqual(await sql("select owner from activity_updates"), [
+    { owner: null },
+  ]);
+  await login(student);
   assert.equal((await sql("select * from enrollments")).length, 1);
   assert.deepEqual(
     await sql(
@@ -257,6 +293,10 @@ test("SkillBOX database boundary", async (t) => {
   await login(student);
   assert.equal((await sql("select * from storage.objects")).length, 0);
   await sql("select checkpoint($1,42,0,true)", article);
+  assert.notEqual((await one(signal)).revision, enrolledSignal);
+  await login(teacher);
+  assert.notEqual((await one(signal)).revision, rosterSignal);
+  await login(student);
   await assert.rejects(
     sql("select checkpoint($1,0,0,false)", article),
     /Refresh/,
@@ -308,7 +348,10 @@ test("SkillBOX database boundary", async (t) => {
     ),
     [],
   );
+  const preWork = (await one(signal)).revision;
   await sql("select submit_work($1,'My solution')", task);
+  const afterWork = (await one(signal)).revision;
+  assert.notEqual(preWork, afterWork);
   assert.equal(
     (await one("select attachment from submissions")).attachment,
     null,
@@ -320,7 +363,10 @@ test("SkillBOX database boundary", async (t) => {
   assert.equal((await sql("select * from certificates")).length, 0);
   await login(teacher);
   await sql("select grade($1,$2,86,'good')", task, student);
+  await login(other);
+  assert.deepEqual(await sql(signal), []);
   await login(student);
+  assert.notEqual((await one(signal)).revision, afterWork);
   assert.equal((await sql("select * from certificates")).length, 1);
   assert.equal((await sql("select * from notifications")).length, 4);
   assert.equal(

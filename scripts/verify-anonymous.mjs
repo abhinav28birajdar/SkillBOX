@@ -58,6 +58,7 @@ const endpoints = [
   "rpc/pause_account",
   "rpc/resume_account",
   "venues",
+  "activity_updates",
   "recent_courses",
   "connections",
   "rpc/my_sessions",

@@ -1,3 +1,4 @@
+import { SwitchMode } from "@/components/platform/Workspace";
 import { router, usePathname } from "expo-router";
 import { useState } from "react";
 import * as Picker from "expo-image-picker";
@@ -15,7 +16,7 @@ import {
   MenuRow,
 } from "@/components/platform/ui";
 export default function Account() {
-  const { user, session, signOut, refresh, checkAccess } = useAuth();
+  const { user, session, signOut, saveProfile, checkAccess } = useAuth();
   const editing = usePathname() === "/profile/edit";
   const business =
     session?.user.user_metadata?.account_kind === "business" ||
@@ -102,8 +103,8 @@ export default function Account() {
         {!editing && (
           <Label muted>
             {business
-              ? "Business setup · Save your profile, then submit your teaching experience for review."
-              : "Customer setup · Choose a username, then personalize your learning."}
+              ? "Coach setup · Save your profile, then submit your teaching experience for review."
+              : "Learner setup · Choose a username, then personalize your learning."}
           </Label>
         )}
         <Panel>
@@ -154,17 +155,9 @@ export default function Account() {
                 throw Error(
                   "Enter a name and a 3–32 character username using lowercase letters, digits or underscores.",
                 );
-              await read(
-                db
-                  .from("profiles")
-                  .update(form)
-                  .eq("id", user!.id)
-                  .select()
-                  .single(),
-              );
+              await saveProfile(form);
               if (user?.avatar && user.avatar !== form.avatar)
                 await read(db.storage.from("avatars").remove([user.avatar]));
-              refresh();
               router.replace(
                 user?.username
                   ? "/account"
@@ -178,7 +171,7 @@ export default function Account() {
       </Page>
     );
   return (
-    <Page title="Your profile" back={false}>
+    <Page guide title="Your profile" back={false}>
       {status}
       <Panel>
         {value?.photo && (
@@ -190,7 +183,12 @@ export default function Account() {
         )}
         <Label title>{user.name}</Label>
         <Label muted>
-          {business ? "Business" : "Customer"} · @{user.username}
+          {user.role === "teacher"
+            ? "Coach"
+            : business
+              ? "Coach applicant"
+              : "Learner"}{" "}
+          · @{user.username}
         </Label>
         {!!user.bio && <Label>{user.bio}</Label>}
         {!!user.skills && <Label muted>Skills · {user.skills}</Label>}
@@ -236,6 +234,7 @@ export default function Account() {
           onPress={() => router.push("/connections")}
         />
       </Panel>
+      {user.role === "teacher" && <SwitchMode />}
       {user?.role === "student" && (
         <Panel>
           <Label title>Teach on SkillBOX</Label>

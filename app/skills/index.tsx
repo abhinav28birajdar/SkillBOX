@@ -1,3 +1,4 @@
+import { TopicShelf } from "@/components/platform/TopicShelf";
 import { useState } from "react";
 import { router } from "expo-router";
 import { db, read } from "@/lib/client";
@@ -28,9 +29,13 @@ export default function Skills() {
     async () => {
       const [courses, recent, plan, reviews, certificates] = await Promise.all([
         read(
-          db
-            .from("courses")
-            .select("id,title,category,language")
+          (tab === "Categories" && category && category !== "Other"
+            ? db
+                .from("courses")
+                .select("id,title,category,language")
+                .eq("category", category)
+            : db.from("courses").select("id,title,category,language")
+          )
             .eq("status", "published")
             .order("created_at", { ascending: false })
             .limit(100),
@@ -102,9 +107,18 @@ export default function Skills() {
       return { categories, rows, plan };
     },
     JSON.stringify([id, tab, category]),
+    "activity_updates",
   );
   return (
-    <Page title="Skill library">
+    <Page title="Skill library" guide>
+      <TopicShelf
+        heading="Browse by skill"
+        selected={category}
+        choose={([name]) => {
+          select("Categories");
+          choose(category === name ? "" : name);
+        }}
+      />
       <Panel>
         <Label title>Discover</Label>
         {tabs.map((name) => (

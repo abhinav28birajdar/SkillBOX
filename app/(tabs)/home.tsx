@@ -1,4 +1,6 @@
+import { useWorkspace } from "@/components/platform/Workspace";
 import { Catalog } from "@/components/platform/Catalog";
 export default function Screen() {
-  return <Catalog mode="Home" />;
+  const mode = useWorkspace()?.coach ? "Teaching" : "Home";
+  return <Catalog key={mode} mode={mode} />;
 }

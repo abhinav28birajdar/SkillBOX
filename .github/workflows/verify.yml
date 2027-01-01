@@ -46,8 +46,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/web-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/web-learning.cjs
-      - name: Compile bundle signature verifier
-        run: javac -d "$RUNNER_TEMP" scripts/VerifyBundle.java
+      - name: Compile Android release checks
+        run: |
+          javac -d "$RUNNER_TEMP" scripts/VerifyBundle.java scripts/InspectClient.java
+          node --check scripts/android-guest.cjs
       - run: npm audit --omit=dev --audit-level=high
       - name: Generate the Android project from the Expo template
         run: |
