@@ -1,5 +1,11 @@
 # SkillBOX changelog
 
+## [5.0.0 RC 3 · Android testing](docs/android-rc3.md)
+
+Signup and recovery now explain delivery restrictions and expired codes. Resend uses separate countdowns by address and purpose. The [email guide](docs/email-verification.md) includes the hosted setup steps for the new templates. Public inbox delivery remains unverified.
+
+The Learner and Coach dashboards share Realtime activity updates and combine overlapping refreshes. The [Expo preview](https://skillbox-abhinav28birajdar--otp.expo.app) includes the same changes.
+
 ## [5.0.0 RC 2 · Android testing](docs/android-rc2.md)
 
 The Learner and Coach onboarding paths share one account system. Guest course search returns to the selected course after sign-in. Home, My Learning, Explore, the focus timer and venue discovery share light and dark themes. Profile editing is separate from the profile overview. Learners can temporarily pause and recover their accounts with a new session.

@@ -2,7 +2,7 @@
 
 Learn a skill, find a local coach or teach a class. **Learner** brings together lessons, streaks and practice ideas. **Coach studio** tracks published courses, unique learners and work waiting for a grade. Approved coaches can switch between both dashboards without signing out.
 
-[Install Android RC 2 (APK)](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.apk) · [Open the Expo web preview](https://skillbox-abhinav28birajdar--l0vkey47ca.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
+[Install Android RC 3 (APK)](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.apk) · [Open the Expo web preview](https://skillbox-abhinav28birajdar--otp.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
 
 ![Learner Home in light mode, Explore in dark mode and Coach studio](docs/screenshots/learning-preview.png)
 
@@ -40,11 +40,11 @@ Screens captured on a clean Android emulator with the signed RC 2 APK. [Compare 
 
 ## Release status
 
-[Android RC 2](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.2) is a testing pre-release. Install the [signed APK](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.apk) on a test device. The [signed AAB](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SkillBOX-v5.0.0-android.aab) is for Play distribution. Verify downloads using [SHA-256 checksums](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.2/SHA256SUMS.txt).
+[Android RC 3](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.3) is a testing pre-release. Install the [signed APK](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.apk) on a test device. The [signed AAB](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.aab) is for Play distribution. Verify downloads using [SHA-256 checksums](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SHA256SUMS.txt).
 
-[What passed and what remains](docs/android-rc2.md) · [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/53124312731)
+[What passed and what remains](docs/android-rc3.md) · [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/53244456276)
 
-External email, remote push and two-device signed-in testing remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
+**Signup codes** require a verified email sender and the hosted confirmation template. The built-in sender was still restricted to team addresses during review. Follow the [email setup and inbox test](docs/email-verification.md) before public signup. External delivery, remote push and two-device signed-in testing remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
 
 ## Guides
 
