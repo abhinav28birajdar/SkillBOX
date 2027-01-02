@@ -8,6 +8,10 @@ const topics = [
     "Use the most recent link on the device where you registered. If the link opened elsewhere, sign in here. On the sign-in page, choose Verify an email address to resend.",
   ],
   [
+    "Where is my verification code?",
+    "Check the address, spam folder and inbox. Some emails contain a link instead of a number. For a signup code, use Verify an email address. For a reset code, use Forgot password. Wait for the countdown before trying again. A team-only sender warning means the service owner needs to enable public email delivery.",
+  ],
+  [
     "How do I start a course?",
     "Open a course, select Enroll for free, then confirm. Choose Start course or open it later from My Learning.",
   ],

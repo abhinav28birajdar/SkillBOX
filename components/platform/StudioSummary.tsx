@@ -5,10 +5,10 @@ import { useRows, usePalette } from "./ui";
 
 async function collect<T>(batch: (start: number, end: number) => Promise<T[]>) {
   const rows: T[] = [];
-  for (let start = 0; ; start += 250) {
-    const page = await batch(start, start + 249);
+  for (let start = 0; ; start += 100) {
+    const page = await batch(start, start + 99);
     rows.push(...page);
-    if (page.length < 250) return rows;
+    if (page.length < 100) return rows;
   }
 }
 

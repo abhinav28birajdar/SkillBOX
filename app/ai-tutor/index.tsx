@@ -211,6 +211,7 @@ function Matches({ skill }: { skill: Skill }) {
       ) as { id: string; title: string }[],
     skill[0],
     "activity_updates",
+    "catalog",
   );
   return (
     <Panel>

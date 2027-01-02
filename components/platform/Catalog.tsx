@@ -59,6 +59,7 @@ export function Catalog({
     },
     id + mode + user!.interests,
     mode === "Home" && user!.interests ? "activity_updates" : undefined,
+    "catalog",
   );
   const [term, type] = useState(""),
     [search, set] = useState(""),
@@ -94,17 +95,31 @@ export function Catalog({
   const { value, status, refresh } = useRows(
     async () => {
       const [enrolled, saved, progress, unread] = await Promise.all([
-        read(db.from("enrollments").select("course").eq("student", id)),
-        read(db.from("wishlist").select("course").eq("student", id)),
-        read(
-          db
-            .from("progress")
-            .select("*")
-            .eq("student", id)
-            .order("updated_at", { ascending: false })
-            .limit(1),
-        ),
-        read(db.from("notifications").select("id").eq("seen", false)),
+        mode === "My Learning"
+          ? read(db.from("enrollments").select("course").eq("student", id))
+          : [],
+        mode === "Wishlist"
+          ? read(db.from("wishlist").select("course").eq("student", id))
+          : [],
+        mode === "Home"
+          ? read(
+              db
+                .from("progress")
+                .select("*")
+                .eq("student", id)
+                .order("updated_at", { ascending: false })
+                .limit(1),
+            )
+          : [],
+        mode === "Home"
+          ? read(
+              db
+                .from("notifications")
+                .select("id")
+                .eq("seen", false)
+                .limit(100),
+            )
+          : [],
       ]);
       const complete = new Set(
         mode === "My Learning"
@@ -154,6 +169,7 @@ export function Catalog({
     },
     JSON.stringify([id, mode, search, page, filters, sort, shelf]),
     "activity_updates",
+    mode === "Explore" ? "catalog" : undefined,
   );
   const workspace = useWorkspace();
   const resume = mode === "Home" ? value?.progress?.lesson : undefined;
@@ -274,7 +290,10 @@ export function Catalog({
           )}
           <Panel>
             <MenuRow
-              label={"Notifications · " + (value?.unread ?? "…")}
+              label={
+                "Notifications · " +
+                (value?.unread === 100 ? "99+" : (value?.unread ?? "…"))
+              }
               icon="notifications-outline"
               onPress={() => router.push("/notifications")}
             />

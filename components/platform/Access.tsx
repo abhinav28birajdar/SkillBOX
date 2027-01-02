@@ -1,13 +1,21 @@
 import { Policies } from "./Policies";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { callback, providers, externalLogin } from "./signin";
 import type { Provider } from "./provider";
 import { useAuth } from "@/context/AuthContext";
 import { Action, Label, Page, Panel, Field } from "./ui";
 import { db } from "@/lib/client";
+import {
+  delivery,
+  deliveryError,
+  normalizeCode,
+  validAddress,
+  validCode,
+} from "./mail";
 import { LoginHero } from "./LoginHero";
 
+class FormError extends Error {}
 const titles = {
   login: "Welcome back",
   signup: "Create your account",
@@ -39,38 +47,92 @@ export function Access({
   const [email, setEmail] = useState(address || ""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
-    [cool, setCool] = useState(
-      mode === "verify" && intent === "sent" && pendingEmail ? 60 : 0,
-    ),
+    [now, tick] = useState(Date.now),
     [sent, setSent] = useState(false),
-    [verified, setVerified] = useState(recovery);
+    [verified, setVerified] = useState(recovery),
+    [feedback, setFeedback] = useState(""),
+    [working, setWorking] = useState(false);
+  const lock = useRef(false);
+  const kind = mode === "forgot" || mode === "reset" ? "recovery" : "signup";
+  const cool = delivery.remaining(kind, email, now);
+  const requestMode = mode === "signup" || mode === "forgot";
   useEffect(() => {
     if (!cool) return;
-    const t = setTimeout(() => setCool(cool - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cool]);
+    const timer = setTimeout(() => tick(Date.now()), 1000);
+    return () => clearTimeout(timer);
+  }, [cool, now]);
+  function requested(addr: string) {
+    delivery.start(kind, addr);
+    tick(Date.now());
+  }
+  async function run(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setWorking(true);
+    setFeedback("");
+    setSent(false);
+    try {
+      await action();
+    } catch (error) {
+      if (error instanceof FormError) setFeedback(error.message);
+      else {
+        const info = deliveryError(error);
+        if (info.limited) requested(email);
+        setFeedback(info.message);
+      }
+    } finally {
+      lock.current = false;
+      setWorking(false);
+    }
+  }
+  async function resend() {
+    const addr = email.trim();
+    if (!validAddress(addr))
+      throw new FormError("Enter a valid email address.");
+    if (delivery.remaining(kind, addr)) return;
+    const result =
+      kind === "recovery"
+        ? await db.auth.resetPasswordForEmail(addr, { redirectTo: callback() })
+        : await db.auth.resend({
+            type: "signup",
+            email: addr,
+            options: { emailRedirectTo: callback() },
+          });
+    if (result.error) throw result.error;
+    rememberEmail(addr);
+    requested(addr);
+    setCode("");
+    setSent(true);
+  }
   async function submit() {
     const addr = email.trim();
-    if (!verified && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr))
-      throw Error("Enter a valid email address.");
-    if (mode === "login" && !password) throw Error("Enter your password.");
+    if (!verified && !validAddress(addr))
+      throw new FormError("Enter a valid email address.");
+    if (requestMode && delivery.remaining(kind, addr)) {
+      rememberEmail(addr);
+      router.push(kind === "signup" ? "/verify-email" : "/reset-password");
+      return;
+    }
+    if (mode === "login" && !password)
+      throw new FormError("Enter your password.");
     if (
       !verified &&
       (mode === "reset" || mode === "verify") &&
-      !/^\d{6,10}$/.test(code.trim())
+      !validCode(code)
     )
-      throw Error("Enter the numeric code from your email.");
+      throw new FormError("Enter the numeric code from your email.");
     if (mode === "reset") {
       let activeRecovery = verified;
-      if (password.length < 8) throw Error("Use at least eight characters.");
+      if (password.length < 8)
+        throw new FormError("Use at least eight characters.");
       if (!verified) {
         const { data, error } = await db.auth.verifyOtp({
           type: "recovery",
           email: addr,
-          token: code.trim(),
+          token: normalizeCode(code),
         });
         if (error || !data.session)
-          throw error || Error("Recovery code expired");
+          throw error || new FormError("Recovery code expired");
         activeRecovery = {
           token: data.session.access_token,
           until: Date.now() + 600000,
@@ -83,7 +145,7 @@ export function Access({
         (await db.auth.getSession()).data.session?.access_token !==
           activeRecovery.token
       )
-        throw Error("Request a fresh recovery link.");
+        throw new FormError("Request a fresh recovery link.");
       const { error } = await db.auth.updateUser({ password });
       if (error) throw error;
       router.replace("/");
@@ -93,7 +155,7 @@ export function Access({
       const { data, error } = await db.auth.verifyOtp({
         email: addr,
         type: "signup",
-        token: code.trim(),
+        token: normalizeCode(code),
       });
       if (error || !data.session)
         throw error || Error("Verification did not finish. Please sign in.");
@@ -105,12 +167,13 @@ export function Access({
         redirectTo: callback(),
       });
       if (error) throw error;
+      requested(addr);
       rememberEmail(addr);
       router.push("/reset-password");
       return;
     }
     if (mode === "signup" && password.length < 8)
-      throw Error("Use at least eight characters.");
+      throw new FormError("Use at least eight characters.");
     const { data, error } =
       mode === "signup"
         ? await db.auth.signUp({
@@ -130,8 +193,14 @@ export function Access({
       router.push("/verify-email");
       return;
     }
+    if (error && mode === "login" && error.code === "invalid_credentials")
+      throw new FormError(
+        "Check your email and password or use Forgot password.",
+      );
     if (error) throw error;
     if (mode === "signup" && !data.session) {
+      requested(addr);
+      setPassword("");
       rememberEmail(addr);
       router.push({ pathname: "/verify-email", params: { intent: "sent" } });
     } else router.replace("/");
@@ -156,15 +225,16 @@ export function Access({
         )}
         {mode === "verify" && (
           <Label>
-            Open the confirmation link on this device. If you opened it on
-            another device, return here and sign in. Only enter a code if the
-            email includes one.
+            Check your inbox and spam folder. Open the confirmation link on the
+            same device and browser where you signed up. If the email contains a
+            code, enter it below instead.
           </Label>
         )}
         {mode === "reset" && !verified && (
           <Label>
-            Open your recovery link on this device or enter a recovery code if
-            provided.
+            If this address has an account, check your inbox and spam folder.
+            Open the recovery link on this device or enter the latest recovery
+            code.
           </Label>
         )}
         {!verified && (
@@ -174,7 +244,15 @@ export function Access({
             autoCorrect={false}
             keyboardType="email-address"
             value={email}
-            onChangeText={setEmail}
+            editable={!working}
+            maxLength={254}
+            onChangeText={(v) => {
+              setEmail(v);
+              setCode("");
+              setFeedback("");
+              setSent(false);
+              tick(Date.now());
+            }}
           />
         )}
         {!verified && (mode === "reset" || mode === "verify") && (
@@ -182,7 +260,15 @@ export function Access({
             label="Email code"
             keyboardType="number-pad"
             value={code}
-            onChangeText={setCode}
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            autoCorrect={false}
+            editable={!working}
+            maxLength={24}
+            onChangeText={(v) => {
+              setCode(v);
+              setFeedback("");
+            }}
           />
         )}
         {!["verify", "forgot"].includes(mode) && (
@@ -193,21 +279,29 @@ export function Access({
             }
             secureTextEntry
             value={password}
-            onChangeText={setPassword}
+            editable={!working}
+            onChangeText={(v) => {
+              setPassword(v);
+              setFeedback("");
+            }}
           />
         )}
         <Action
           label={
-            mode === "login"
-              ? "Sign in"
-              : mode === "forgot"
-                ? "Send recovery email"
-                : mode === "reset"
-                  ? "Update password"
-                  : "Continue"
+            requestMode && cool
+              ? "Return to verification"
+              : mode === "login"
+                ? "Sign in"
+                : mode === "forgot"
+                  ? "Send recovery email"
+                  : mode === "reset"
+                    ? "Update password"
+                    : "Continue"
           }
-          onPress={submit}
+          disabled={working}
+          onPress={() => run(submit)}
         />
+        {!!feedback && <Label>{feedback}</Label>}
         {methods.map((method) => (
           <Action
             key={method}
@@ -245,28 +339,36 @@ export function Access({
               label="I've confirmed my email · Sign in"
               onPress={() => router.replace("/login")}
             />
+          </>
+        )}
+        {!verified && (mode === "verify" || mode === "reset") && (
+          <>
             {sent && (
               <Label>
-                Confirmation requested. Check your inbox and spam folder.
+                Request accepted. Check your inbox and spam folder for the
+                newest email.
               </Label>
             )}
             <Action
               quiet
-              disabled={cool > 0}
-              label={cool ? "Resend in " + cool + "s" : "Resend email"}
-              onPress={async () => {
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-                  throw Error("Enter a valid email address.");
-                setSent(false);
-                const { error } = await db.auth.resend({
-                  type: "signup",
-                  email: email.trim(),
-                  options: { emailRedirectTo: callback() },
-                });
-                if (error) throw error;
-                setSent(true);
-                setCool(60);
-              }}
+              disabled={working || cool > 0}
+              label={
+                cool
+                  ? "Resend in " + cool + "s"
+                  : kind === "signup"
+                    ? "Resend email"
+                    : "Resend recovery email"
+              }
+              onPress={() => run(resend)}
+            />
+            <Label muted>
+              Didn’t receive an email? Check the spelling above. A link-only
+              email works without a code. Never share your verification code.
+            </Label>
+            <Action
+              quiet
+              label="Get help"
+              onPress={() => router.push("/help")}
             />
           </>
         )}

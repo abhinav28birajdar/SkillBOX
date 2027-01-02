@@ -664,3 +664,118 @@ test("map projects equator, wraps across the dateline and skips offscreen tiles"
   assert.match(list[0].uri, /\/4\/15\/0.png$/);
   assert.match(list[1].uri, /\/4\/0\/0.png$/);
 });
+test("email codes preserve leading zeros and reject malformed tokens", () => {
+  const { validCode, normalizeCode, validAddress } = loadPure("mail");
+  for (const v of ["000123", "0000 1234", "012-345", "0123456789"])
+    assert.equal(validCode(v), true);
+  for (const v of ["1", "12345", "12345678901", "1234a567", "11.23.40"])
+    assert.equal(validCode(v), false);
+  assert.equal(normalizeCode(" 0012-3456 "), "00123456");
+  assert.equal(validAddress("no@address"), false);
+});
+test("verification cooldown uses wall clock and separates recipients and purposes", () => {
+  const { requestWindow } = loadPure("mail");
+  const timer = requestWindow();
+  timer.start("signup", " Learner@Example.invalid ", 1000);
+  assert.equal(timer.remaining("signup", "learner@example.invalid", 1001), 60);
+  assert.equal(timer.remaining("recovery", "learner@example.invalid", 1001), 0);
+  assert.equal(timer.remaining("signup", "other@example.invalid", 1001), 0);
+  assert.equal(timer.remaining("signup", "learner@example.invalid", 60999), 1);
+  assert.equal(timer.remaining("signup", "learner@example.invalid", 61000), 0);
+});
+test("email errors never expose provider payloads", () => {
+  const { deliveryError } = loadPure("mail");
+  for (const item of [
+    { code: "email_address_not_authorized" },
+    { code: "otp_expired" },
+    { status: 500 },
+    { code: "weak_password" },
+    { status: 429 },
+  ]) {
+    const result = deliveryError({ ...item, message: "sensitive detail" });
+    assert.doesNotMatch(result.message, /sensitive/);
+    assert.equal(result.limited, item.status === 429);
+  }
+  assert.equal(
+    deliveryError({ code: "over_email_send_rate_limit" }).limited,
+    true,
+  );
+});
+test("activity widgets use one connection, scope updates and reject stale callbacks", () => {
+  const { activityFeed } = loadPure("activity");
+  let connections = 0,
+    close = 0,
+    events,
+    all = 0,
+    own = 0,
+    shared = 0;
+  const subscribe = activityFeed((send) => {
+    connections++;
+    events = send;
+    return () => close++;
+  });
+  const stops = Array.from({ length: 100 }, () => subscribe(() => all++));
+  stops.push(
+    subscribe(() => own++, "owner=eq.alex"),
+    subscribe(() => shared++, "catalog"),
+  );
+  const old = events;
+  assert.equal(connections, 1);
+  events("jules");
+  events("alex");
+  events(null);
+  assert.equal(all, 300);
+  assert.equal(own, 1);
+  assert.equal(shared, 1);
+  for (const stop of stops) {
+    stop();
+    stop();
+  }
+  assert.equal(close, 1);
+  const stop = subscribe(() => all++);
+  old("alex");
+  assert.equal(all, 300);
+  events();
+  assert.equal(all, 301);
+  stop();
+  assert.equal(close, 2);
+});
+test("a burst during a slow read schedules one follow-up and no work after blur", async () => {
+  const { latestRead } = loadPure("activity");
+  let calls = 0,
+    release;
+  const block = new Promise((r) => {
+    release = r;
+  });
+  const job = latestRead(async () => {
+    calls++;
+    await block;
+  });
+  const done = job.refresh();
+  for (let i = 0; i < 10000; i++) void job.refresh();
+  assert.equal(calls, 1);
+  release();
+  await done;
+  assert.equal(calls, 2);
+  job.stop();
+  await job.refresh();
+  assert.equal(calls, 2);
+});
+test("confirmation and recovery templates each render one in-app code without external trackers", () => {
+  const config = readFileSync("supabase/config.toml", "utf8");
+  for (const name of ["confirmation", "recovery"]) {
+    const file = "supabase/templates/" + name + ".html";
+    const source = readFileSync(file, "utf8");
+    assert.ok(config.includes("[auth.email.template." + name + "]"));
+    assert.ok(config.includes("./" + file));
+    assert.equal(source.match(/\{\{\s*\.Token\s*\}\}/g)?.length, 1);
+    assert.doesNotMatch(
+      source,
+      /https?:|TokenHash|ConfirmationURL|\.Email|\.Data/,
+    );
+    assert.match(
+      source,
+      name === "confirmation" ? /Verify your email/ : /Choose a password/,
+    );
+  }
+});

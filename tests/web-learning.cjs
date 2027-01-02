@@ -357,6 +357,8 @@ async function main() {
             status,
             headers: {
               "Access-Control-Allow-Origin": "*",
+              "Access-Control-Expose-Headers": "X-Supabase-Api-Version",
+              "X-Supabase-Api-Version": "2024-01-01",
               "Access-Control-Allow-Headers": "*",
               "Access-Control-Allow-Methods":
                 "POST, GET, PATCH, DELETE, OPTIONS",
@@ -380,6 +382,17 @@ async function main() {
         ) {
           const body = req.postDataJSON();
           if (
+            url.pathname.endsWith("/signup") &&
+            body.email === "rejected@example.invalid"
+          )
+            return reply(
+              {
+                code: "email_address_not_authorized",
+                message: "restricted recipient",
+              },
+              403,
+            );
+          if (
             body.email !== user.email ||
             !body.code_challenge ||
             !url.searchParams.get("redirect_to")?.endsWith("/auth/callback")
@@ -395,6 +408,30 @@ async function main() {
           }
           mail.push("recovery");
           verified = false;
+          return reply({});
+        }
+        if (url.pathname === "/auth/v1/resend") {
+          const payload = req.postDataJSON();
+          assert.equal(payload.type, "signup");
+          assert.equal(
+            url.searchParams.get("redirect_to"),
+            baseURL + "/auth/callback",
+          );
+          if (payload.email === "blocked@example.invalid")
+            return reply(
+              {
+                code: "email_address_not_authorized",
+                message: "team sender only",
+              },
+              403,
+            );
+          if (payload.email === "limited@example.invalid")
+            return reply(
+              { code: "over_email_send_rate_limit", message: "email limit" },
+              429,
+            );
+          assert.equal(payload.email, user.email);
+          mail.push("signup");
           return reply({});
         }
         if (url.pathname === "/auth/v1/verify") {
@@ -515,19 +552,55 @@ async function main() {
         },
       };
       if (person === "applicant") {
+        await act.go("/verify-email");
+        await act.fill("Email", "blocked@example.invalid");
+        await act.click("Resend email");
+        await act.see(
+          "The email service currently accepts team addresses only. Contact SkillBOX support to enable delivery to your address.",
+        );
+        await act.fill("Email", "limited@example.invalid");
+        await act.click("Resend email");
+        await act.see(
+          "Too many email requests. Check spam and use the newest email. If none arrives, wait before requesting another.",
+        );
+        await page
+          .getByRole("button", { name: /^Resend in / })
+          .last()
+          .waitFor();
+        assert.deepEqual(mail, []);
         await act.go("/role-selection");
         await act.click("Start instructor application");
         await act.see("Coach");
-        await act.fill("Email", "applicant@example.invalid");
+        await act.fill("Email", "rejected@example.invalid");
         await act.fill("Password", "only-for-local-ui");
+        await act.click("Continue");
+        await act.see(
+          "The email service currently accepts team addresses only. Contact SkillBOX support to enable delivery to your address.",
+        );
+        assert.deepEqual(mail, []);
+        await act.fill("Email", "applicant@example.invalid");
         await act.click("Continue");
         await act.see("Verify your email");
         assert.deepEqual(mail, ["signup"]);
         assert.ok(!page.url().includes("applicant"));
+        await page
+          .getByRole("button", { name: /^Resend in / })
+          .last()
+          .waitFor();
+        await page.reload();
+        await act.see("Verify your email");
+        await act.fill("Email", "applicant@example.invalid");
+        await act.click("Resend email");
+        await act.see(
+          "Request accepted. Check your inbox and spam folder for the newest email.",
+        );
+        assert.deepEqual(mail, ["signup", "signup"]);
         await act.fill("Email code", "111111");
         await act.click("Continue");
-        await act.see("Code expired");
-        await act.fill("Email code", "362759");
+        await act.see(
+          "This code is invalid or expired. Use the newest email or request another.",
+        );
+        await act.fill("Email code", "362 759");
         await act.click("Continue");
         await act.see("Set up your profile");
         await act.fill("Name", "Jules");
@@ -545,11 +618,25 @@ async function main() {
         await act.fill("Email", "applicant@example.invalid");
         await act.click("Send recovery email");
         await act.see("Choose a password");
-        assert.deepEqual(mail, ["signup", "recovery"]);
+        assert.deepEqual(mail, ["signup", "signup", "recovery"]);
+        await page
+          .getByRole("button", { name: /^Resend in / })
+          .last()
+          .waitFor();
+        await page.reload();
+        await act.see("Choose a password");
+        await act.fill("Email", "applicant@example.invalid");
+        await act.click("Resend recovery email");
+        await act.see(
+          "Request accepted. Check your inbox and spam folder for the newest email.",
+        );
+        assert.deepEqual(mail, ["signup", "signup", "recovery", "recovery"]);
         await act.fill("Email code", "111111");
         await act.fill("Password", "replacement-local-only");
         await act.click("Update password");
-        await act.see("Code expired");
+        await act.see(
+          "This code is invalid or expired. Use the newest email or request another.",
+        );
         assert.equal(passwordChanged, false);
         await act.fill("Email code", "362759");
         await act.click("Update password");

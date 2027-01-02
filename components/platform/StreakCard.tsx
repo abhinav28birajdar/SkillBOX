@@ -8,7 +8,7 @@ import { usePalette, useRows } from "./ui";
 import { streakStats } from "./streak";
 export async function awardsFor(owner: string) {
   const list = [];
-  for (let offset = 0; ; offset += 200) {
+  for (let offset = 0; ; offset += 100) {
     const batch = await read(
       db
         .from("awards")
@@ -16,10 +16,10 @@ export async function awardsFor(owner: string) {
         .eq("owner", owner)
         .order("earned_at", { ascending: false })
         .order("lesson")
-        .range(offset, offset + 199),
+        .range(offset, offset + 99),
     );
     list.push(...batch);
-    if (batch.length < 200) return list;
+    if (batch.length < 100) return list;
   }
 }
 export function StreakCard() {

@@ -25,6 +25,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
+import { activityFeed, latestRead } from "./activity";
 import { db } from "@/lib/client";
 import { useDisplay } from "./DisplayProvider";
 import { palette } from "./display";
@@ -468,6 +469,26 @@ export function Page({
     </SafeAreaView>
   );
 }
+// Reuse one Postgres Changes subscription across all focused activity widgets.
+const watchActivity = activityFeed((notify) => {
+  const channel = db
+    .channel("activity-" + Math.random())
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "activity_updates" },
+      (event) => {
+        if (event.eventType === "DELETE") return;
+        const owner = event.new.owner;
+        if (typeof owner === "string" || owner === null) notify(owner);
+      },
+    )
+    .subscribe((state) => {
+      if (state === "SUBSCRIBED") notify();
+    });
+  return () => {
+    void db.removeChannel(channel);
+  };
+});
 export function useRows<T>(
   load: () => Promise<T>,
   key: string,
@@ -482,23 +503,21 @@ export function useRows<T>(
   const refresh = useCallback(() => bump((n) => n + 1), []);
   useFocusEffect(
     useCallback(() => {
-      let live = true,
-        seq = 0;
-      async function sync() {
-        const n = ++seq;
+      let live = true;
+      const { refresh: sync, stop } = latestRead(async () => {
         try {
           const value = await ref.current();
-          if (live && seq === n) {
+          if (live) {
             setData({ key, value });
             setError("");
           }
         } catch (e) {
-          if (live && n === seq) {
+          if (live) {
             setData(undefined);
             setError(e instanceof Error ? e.message : "Connection failed");
           }
         }
-      }
+      });
       void sync();
       const app = AppState.addEventListener("change", (s) => {
         if (s === "active") void sync();
@@ -512,20 +531,27 @@ export function useRows<T>(
           if (live) void sync();
         }, 220);
       };
-      const channel = table
-        ? db
-            .channel(table + key + rev + Math.random())
-            .on(
-              "postgres_changes",
-              { event: "*", schema: "public", table, filter },
-              schedule,
-            )
-            .subscribe((s) => {
-              if (s === "SUBSCRIBED") void sync();
-            })
-        : undefined;
+      const release =
+        table === "activity_updates"
+          ? watchActivity(schedule, filter)
+          : undefined;
+      const channel =
+        table && !release
+          ? db
+              .channel(table + "-" + rev + "-" + Math.random())
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table, filter },
+                schedule,
+              )
+              .subscribe((s) => {
+                if (s === "SUBSCRIBED") void sync();
+              })
+          : undefined;
       return () => {
         live = false;
+        stop();
+        release?.();
         clearTimeout(timer);
         app.remove();
         if (channel) void db.removeChannel(channel);

@@ -1,5 +1,7 @@
 # Accounts and recovery
 
+[Configure and verify signup, resend and recovery emails](docs/email-verification.md).
+
 Learner and Coach select the onboarding experience. Neither supplies a privileged role. A new Auth user gets a student profile. Coach applicants submit teaching experience for review. After approval refresh the application status to load the instructor tools.
 
 The app uses Supabase Auth with PKCE and handles the callback in [app/auth/callback.tsx](app/auth/callback.tsx). Use the newest confirmation or recovery email on the device that initiated it. An expired or mismatched link can be replaced. Numeric codes require a template that includes the token. Configure the exact production redirect and SMTP sender described in [deployment](DEPLOYMENT.md).

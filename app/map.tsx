@@ -43,7 +43,7 @@ async function directory(city: string) {
   // Filter by published subjects without requesting private lessons or hidden profiles.
   for (let i = 0; i < venues.length; i += 45) {
     const owners = venues.slice(i, i + 45).map((v) => v.owner);
-    for (let start = 0; ; start += 200) {
+    for (let start = 0; ; start += 100) {
       const courses = await read(
         db
           .from("courses")
@@ -51,7 +51,7 @@ async function directory(city: string) {
           .eq("status", "published")
           .in("teacher", owners)
           .order("id")
-          .range(start, start + 199),
+          .range(start, start + 99),
       );
       for (const row of courses) {
         const topics = index.get(row.teacher) || new Set<string>();
@@ -59,7 +59,7 @@ async function directory(city: string) {
         topics.add(row.title);
         index.set(row.teacher, topics);
       }
-      if (courses.length < 200) break;
+      if (courses.length < 100) break;
     }
   }
   return venues.map((v) => ({
@@ -167,6 +167,7 @@ export default function DirectoryMap() {
     () => directory(city),
     JSON.stringify([city, user?.id]),
     "activity_updates",
+    "catalog",
   );
   const rows = useMemo(
     () => orderedVenues(value || [], skill, origin),

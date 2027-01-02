@@ -52,6 +52,12 @@ async function check() {
       await see(courses[0]?.title || "No matching courses");
       await visit("/login");
       await see("Welcome back");
+      await click("Verify an email address");
+      await see("Resend email");
+      await click("Resend email");
+      await see("Enter a valid email address.");
+      await visit("/reset-password");
+      await see("Resend recovery email");
       await visit("/role-selection");
       await see("How do you want to start?");
       assert.ok(
