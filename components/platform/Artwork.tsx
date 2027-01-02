@@ -31,7 +31,7 @@ export function Artwork({
     <View
       style={{
         overflow: "hidden",
-        borderRadius: 30,
+        borderRadius: 32,
         backgroundColor: sky,
         height: compact ? 146 : 245,
       }}

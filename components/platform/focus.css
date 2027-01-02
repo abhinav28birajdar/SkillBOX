@@ -1,0 +1,31 @@
+/* An inner light edge and outer dark edge stay visible on either theme. */
+:root
+  :is(
+    button,
+    a,
+    input,
+    textarea,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [tabindex]
+  ):focus-visible {
+  outline: 3px solid #005abd !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root :focus-visible {
+    outline-color: #83c4ff !important;
+  }
+}
+@media (forced-colors: active) {
+  :root :focus-visible {
+    outline-color: Highlight !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  * {
+    backdrop-filter: none !important;
+  }
+}

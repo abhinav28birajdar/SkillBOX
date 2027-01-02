@@ -2,7 +2,7 @@
 
 Learn a skill, find a local coach or teach a class. **Learner** brings together lessons, streaks and practice ideas. **Coach studio** tracks published courses, unique learners and work waiting for a grade. Approved coaches can switch between both dashboards without signing out.
 
-[Install Android RC 3 (APK)](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.apk) · [Open the Expo web preview](https://skillbox-abhinav28birajdar--otp.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](docs/skills.md)
+[Install Android RC 3 (APK)](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.apk) · [Open the Expo web preview](https://skillbox-abhinav28birajdar--otp.expo.app) · [Watch the walkthrough (MP4)](https://github.com/abhinav28birajdar/SkillBOX/raw/refs/heads/master/docs/screenshots/skillbox-walkthrough.mp4) · [Browse 240 skills](#find-a-skill)
 
 ![Learner Home in light mode, Explore in dark mode and Coach studio](docs/screenshots/learning-preview.png)
 
@@ -28,7 +28,7 @@ The same searchable picker is available in discovery, course creation, learning 
 | Hobbies & Lifestyle | 25 | Chess, Gardening, Flower arranging |
 | Professional Skills | 30 | Public speaking, Project management, Time management |
 | Languages | 20 | Hindi, Tamil, Gujarati |
-| **Total** | **240** | [Full directory](docs/skills.md) |
+| **Total** | **240** | Across ten categories |
 
 The skill guide runs locally. It matches topics to practice suggestions and helps plan a week of study. Search results and venue listings come from Supabase.
 
@@ -42,18 +42,17 @@ Screens captured on a clean Android emulator with the signed RC 2 APK. [Compare 
 
 [Android RC 3](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.3) is a testing pre-release. Install the [signed APK](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.apk) on a test device. The [signed AAB](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SkillBOX-v5.0.0-android.aab) is for Play distribution. Verify downloads using [SHA-256 checksums](https://github.com/abhinav28birajdar/SkillBOX/releases/download/v5.0.0-rc.3/SHA256SUMS.txt).
 
-[What passed and what remains](docs/android-rc3.md) · [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/53244456276)
+[Release notes](https://github.com/abhinav28birajdar/SkillBOX/releases/tag/v5.0.0-rc.3) · [Build checks](https://github.com/abhinav28birajdar/SkillBOX/actions/runs/53244456276)
 
-**Signup codes** require a verified email sender and the hosted confirmation template. The built-in sender was still restricted to team addresses during review. Follow the [email setup and inbox test](docs/email-verification.md) before public signup. External delivery, remote push and two-device signed-in testing remain open. The [screen index](docs/coverage.md) identifies shared screens and feature limits.
+External email delivery, live two-device sessions, private media, remote push and production load testing remain open. The signed Android builds passed signature and package checks. The APK passed guest startup, theme switching, offline launch and catalogue checks on an emulator.
 
-## Guides
+## Email verification
 
-| Topic | Documentation |
-|---|---|
-| App and data | [Architecture](ARCHITECTURE.md) · [Schema](DATABASE_SCHEMA.md) · [API](API_DOCUMENTATION.md) |
-| Learning | [Accounts](AUTHENTICATION.md) · [Courses](COURSE_MANAGEMENT.md) · [Video](VIDEO_INFRASTRUCTURE.md) · [Notifications](NOTIFICATION_SYSTEM.md) · [Free enrollment](PAYMENT_INTEGRATION.md) |
-| Operations | [Security](SECURITY.md) · [CI and distribution](CI_CD.md) · [Deployment](DEPLOYMENT.md) · [Backup and recovery](BACKUP_AND_RECOVERY.md) |
-| History | [Baseline audit](docs/AUDIT.md) · [Original routes](docs/routes.md) · [Changelog](CHANGELOG.md) |
+After registration, check the inbox and spam folder for the newest SkillBOX email. Enter the code on **Verify your email**. To request another, wait for the countdown and select **Resend email**. From the login page, choose **Verify an email address** to return. Password recovery uses a separate code. Never share a code with support.
+
+Public signup requires a verified SMTP sender. A project owner can run `pwsh -File scripts/setup-mail.ps1 -SelfTest` offline, then `pwsh -File scripts/setup-mail.ps1` privately to configure Brevo for SkillBOX. Review the script and use a short-lived Supabase access token. Revoke it after setup. Alternatively, enter the sender and SMTP settings directly in Supabase and install the [confirmation](supabase/templates/confirmation.html) and [recovery](supabase/templates/recovery.html) templates. Verify inbox delivery and session persistence before general rollout.
+
+[Terms of use](#skillbox-terms-of-use) · [Privacy policy](#skillbox-privacy-policy)
 
 ## Development
 
@@ -80,6 +79,50 @@ From Welcome, open Explore free courses to browse published summaries. Selecting
 Learners can pause their account in Privacy. Sync offline notes first. On a fresh sign-in, choose Resume my account to regain access. Profile visibility, leaderboard sharing and push stay off until you turn them back on.
 
 An approved instructor can share a public training venue from the instructor dashboard. Enter decimal coordinates, preview the location, then confirm publication. Open Training map from Home or Explore to find venues by city. The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and requires an internet connection. Find nearest coaches requests foreground location on demand and sorts by approximate straight-line distance on the device. Searching by city works without permission. The displayed map area is visible to the tile provider.
+
+## SkillBOX terms of use
+
+These terms apply when you create an account or use SkillBOX. If you disagree, please do not use the service.
+
+### Your account
+
+Use an email address you control. Keep your password and sign-in codes private. Report suspected account misuse through Support. Sign out on shared devices.
+
+### Learning and teaching
+
+Use course materials for your own learning unless the instructor permits wider use. Do not redistribute lessons, impersonate another person, submit someone else's work as your own or misrepresent a certificate. Completion certificates record activity on SkillBOX. They do not guarantee accreditation, employment or a particular outcome.
+
+You retain your rights to material you contribute. Only share material you have permission to share. By uploading it, you allow SkillBOX to store, process and display it to the intended audience to provide the service. Teaching and publishing require approval. Instructors are responsible for the accuracy and permissions of their course content.
+
+### Community and access
+
+Treat others respectfully. Do not post threats, harassment, spam, illegal content or another person's private information without permission. Do not try to access other accounts or bypass access controls. Use the reporting tools or Support to raise concerns. Administrators may review reports, restrict content or suspend access for misuse. You can ask Support to review a decision.
+
+### Changes and account closure
+
+Features and courses can change or become unavailable. Keep independent copies of important work. You can request account deletion in the privacy settings. Read the SkillBOX privacy policy for details about data use. Contact the SkillBOX team through the in-app Support screen with questions about these terms.
+
+## SkillBOX privacy policy
+
+The SkillBOX team runs this learning service. Use Support in the app for privacy questions. Do not post passwords, sign-in codes, personal documents or private account information in a public issue.
+
+### Information we process
+
+We use account details such as your email, profile, optional photo and role to sign you in, identify you to other participants and manage access. Our authentication provider, Supabase, handles passwords and sessions. Service logs may include network addresses, device details and timestamps.
+
+We store course materials, enrollments, progress, notes, quiz answers, assignments, feedback, bookings and certificates to provide learning and teaching features. We also process messages, group contributions, reports, preferences and support requests. If you opt into device notifications where available, we may use a device token to deliver them. You can manage notifications in device settings.
+
+### Access and sharing
+
+Supabase provides hosted authentication, database, file storage and realtime services. Where enabled, device notifications may use Expo and the device platform's notification service. Links to external sites open services with their own privacy practices.
+
+Instructors can see the course activity and submissions needed to teach and grade. Other participants can see what you share with them. Profile visibility, leaderboard participation and membership affect what others can see. Someone with a certificate link can check its course and issue status. Administrators may review reports, reported messages and support requests to investigate abuse or resolve problems.
+
+### Storage and choices
+
+The app may keep session information, downloaded lessons and pending offline work on your device. Sync pending work before signing out. Removing the app does not close your account.
+
+We retain account and learning records while providing the service. You can update profile details and visibility in the app. To request access, corrections or deletion, contact Support or use Request account deletion in the privacy settings. The team may ask you to verify your identity. A manual request leaves your account active until review is complete. Shared content, security records and backups may persist after closure where needed to preserve other participants' records, investigate abuse or complete backup rotation.
 
 ## License
 

@@ -1,8 +1,16 @@
-import { View, Image, Animated, Platform } from "react-native";
+import {
+  View,
+  Image,
+  Animated,
+  Platform,
+  useWindowDimensions,
+} from "react-native";
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { layout } from "./display";
+import { shadow } from "./Surfaces";
 import { usePalette } from "./ui";
 export function LoginHero({ welcome = false }: { welcome?: boolean }) {
   const c = usePalette(),
@@ -20,7 +28,9 @@ export function LoginHero({ welcome = false }: { welcome?: boolean }) {
     motion.start();
     return () => motion.stop();
   }, [reduced, scale]);
-  const size = welcome ? 150 : 117;
+  const { width } = useWindowDimensions();
+  const wide = layout(width).wide;
+  const size = wide ? 176 : width < 350 ? 104 : welcome ? 136 : 112;
   return (
     <LinearGradient
       colors={
@@ -31,14 +41,14 @@ export function LoginHero({ welcome = false }: { welcome?: boolean }) {
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0.72 }}
       style={{
-        height: size + 35,
-        borderRadius: 31,
+        height: wide ? 480 : size + 64,
+        borderRadius: c.radius.sheet,
         overflow: "hidden",
         justifyContent: "center",
         alignItems: "center",
       }}
     >
-      {[1.35, 1.85, 2.35].map((n) => (
+      {[1.32, 1.86, 2.48].map((n) => (
         <View
           key={n}
           style={{
@@ -46,7 +56,7 @@ export function LoginHero({ welcome = false }: { welcome?: boolean }) {
             width: size * n,
             height: size * n,
             borderWidth: 1,
-            borderColor: "#ffffff65",
+            borderColor: "#ffffff54",
             borderRadius: 260,
           }}
         />
@@ -58,15 +68,15 @@ export function LoginHero({ welcome = false }: { welcome?: boolean }) {
           justifyContent: "center",
           height: size,
           width: size,
-          borderRadius: size * 0.31,
-          overflow: "hidden",
+          borderRadius: size / 4,
+          ...shadow(c, true),
           backgroundColor: "#fff",
         }}
       >
         <Image
           accessibilityLabel="Skill Box"
           source={require("../../assets/images/skillbox-logo.png")}
-          style={{ height: size * 1.21, width: size * 1.21, top: size * 0.04 }}
+          style={{ height: size, width: size, borderRadius: size / 4 }}
         />
       </Animated.View>
       {(
@@ -79,17 +89,19 @@ export function LoginHero({ welcome = false }: { welcome?: boolean }) {
             ...(i < 2
               ? { left: i === 0 ? "6%" : "14%" }
               : { right: i === 2 ? "14%" : "6%" }),
-            ...(i % 2 ? { bottom: 16 } : { top: 16 }),
-            padding: 11,
-            backgroundColor: i === 1 || i === 2 ? "#0b254a" : "#fff",
-            borderRadius: 28,
+            ...(i % 2 ? { bottom: wide ? 80 : 24 } : { top: wide ? 80 : 24 }),
+            padding: wide ? 16 : 8,
+            backgroundColor: i === 1 || i === 2 ? c.navy + "ed" : "#ffffffed",
+            borderRadius: c.radius.input,
+            borderWidth: 1,
+            borderColor: "#ffffff66",
             transform: [{ rotate: i % 2 ? "10deg" : "-10deg" }],
           }}
         >
           <Ionicons
             name={name}
-            color={i === 1 || i === 2 ? "white" : c.blue}
-            size={22}
+            color={i === 1 || i === 2 ? "white" : "#005abd"}
+            size={wide ? 32 : 24}
           />
         </View>
       ))}

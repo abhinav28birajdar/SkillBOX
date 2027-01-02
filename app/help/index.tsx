@@ -5,7 +5,7 @@ import { Page, Label, Panel, MenuRow, Action } from "@/components/platform/ui";
 const topics = [
   [
     "How do I confirm my email?",
-    "Use the most recent link on the device where you registered. If the link opened elsewhere, sign in here. On the sign-in page, choose Verify an email address to resend.",
+    "Enter the newest signup code on Verify your email. If the email contains a link instead, open it on the device where you registered. On the sign-in page, choose Verify an email address to resend.",
   ],
   [
     "Where is my verification code?",

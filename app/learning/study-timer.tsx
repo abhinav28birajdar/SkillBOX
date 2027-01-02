@@ -112,7 +112,9 @@ function Clock({ target }: { target: number }) {
             />
           </Svg>
           <Label muted>{mode}</Label>
-          <Text style={{ fontSize: 45, fontFamily: c.title, color: c.ink }}>
+          <Text
+            style={{ fontSize: c.size.page, fontFamily: c.title, color: c.ink }}
+          >
             {String(Math.floor(seconds / 60)).padStart(2, "0")}:
             {String(seconds % 60).padStart(2, "0")}
           </Text>

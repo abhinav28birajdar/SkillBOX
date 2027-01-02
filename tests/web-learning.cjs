@@ -381,6 +381,19 @@ async function main() {
           url.pathname === "/auth/v1/recover"
         ) {
           const body = req.postDataJSON();
+          if (body.email === "unavailable@example.invalid")
+            return reply(
+              {
+                code: "unexpected_failure",
+                message: "Error sending confirmation email",
+              },
+              500,
+            );
+          if (body.email === "throttle@example.invalid")
+            return reply(
+              { code: "over_email_send_rate_limit", message: "limited" },
+              429,
+            );
           if (
             url.pathname.endsWith("/signup") &&
             body.email === "rejected@example.invalid"
@@ -571,6 +584,26 @@ async function main() {
         await act.go("/role-selection");
         await act.click("Start instructor application");
         await act.see("Coach");
+        await act.fill("Email", "throttle@example.invalid");
+        await act.fill("Password", "only-for-local-ui");
+        await act.click("Continue");
+        const retry = page
+          .getByRole("button", { name: /^Try again in / })
+          .last();
+        await retry.waitFor();
+        assert.equal(await retry.isEnabled(), false);
+        assert.equal(
+          await page
+            .getByRole("button", { name: "Return to verification" })
+            .count(),
+          0,
+        );
+        await act.fill("Email", "unavailable@example.invalid");
+        await act.click("Continue");
+        await act.see(
+          "The email service couldn’t send a message. Try again later or contact SkillBOX support.",
+        );
+        assert.deepEqual(mail, []);
         await act.fill("Email", "rejected@example.invalid");
         await act.fill("Password", "only-for-local-ui");
         await act.click("Continue");

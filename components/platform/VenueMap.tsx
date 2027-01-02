@@ -72,7 +72,7 @@ export function VenueMap({
       onLayout={(e) => measure(Math.round(e.nativeEvent.layout.width))}
       style={{
         height,
-        borderRadius: 22,
+        borderRadius: 24,
         backgroundColor: c.tint,
         overflow: "hidden",
       }}
@@ -155,7 +155,7 @@ export function VenueMap({
           })}
         </View>
       </View>
-      <View style={{ position: "absolute", top: 30, right: 10, gap: 5 }}>
+      <View style={{ position: "absolute", top: 30, right: 10, gap: 4 }}>
         {(
           [
             ["add", "Zoom in", 1],
@@ -168,7 +168,7 @@ export function VenueMap({
             accessibilityLabel={title}
             accessibilityRole="button"
             onPress={() => adjust(delta)}
-            style={{ backgroundColor: c.card, padding: 10, borderRadius: 16 }}
+            style={{ backgroundColor: c.card, padding: 8, borderRadius: 16 }}
           >
             <Ionicons name={icon} size={22} color={c.accent} />
           </Pressable>
@@ -182,7 +182,7 @@ export function VenueMap({
             bottom: 32,
             backgroundColor: c.card,
             color: c.ink,
-            padding: 5,
+            padding: 4,
           }}
         >
           Map unavailable · Try Open map
@@ -197,13 +197,13 @@ export function VenueMap({
           position: "absolute",
           bottom: 0,
           right: 0,
-          padding: 6,
-          paddingHorizontal: 14,
+          padding: 4,
+          paddingHorizontal: 16,
           backgroundColor: "#ffffffee",
           borderTopLeftRadius: 12,
         }}
       >
-        <Text style={{ fontSize: 12, color: "#10385d" }}>
+        <Text style={{ fontSize: c.size.caption, color: "#10385d" }}>
           © OpenStreetMap contributors
         </Text>
       </Pressable>

@@ -91,15 +91,15 @@ function Coach({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 11,
-        padding: 13,
-        borderRadius: 25,
+        gap: 8,
+        padding: 16,
+        borderRadius: 24,
         backgroundColor: c.card,
         borderColor: c.line,
         borderWidth: 1,
-        marginBottom: -15,
+        marginBottom: -16,
         zIndex: 2,
-        marginHorizontal: 7,
+        marginHorizontal: 8,
       }}
     >
       {value?.photo && !failed ? (
@@ -107,14 +107,14 @@ function Coach({
           accessibilityLabel="Coach photo"
           source={{ uri: value.photo }}
           onError={() => fail(true)}
-          style={{ width: 54, height: 54, borderRadius: 30 }}
+          style={{ width: 54, height: 54, borderRadius: 32 }}
         />
       ) : (
         <View
           style={{
             width: 54,
             height: 54,
-            borderRadius: 30,
+            borderRadius: 32,
             backgroundColor: c.tint,
             alignItems: "center",
             justifyContent: "center",
@@ -123,16 +123,20 @@ function Coach({
           <Ionicons name="school" size={26} color={c.accent} />
         </View>
       )}
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <Text
-          style={{ fontSize: 17 * c.scale, color: c.ink, fontFamily: c.bold }}
+          style={{ fontSize: c.size.body, color: c.ink, fontFamily: c.bold }}
         >
           {value?.name || venue.name}
         </Text>
         {value?.name && <Label muted>{venue.name}</Label>}
         <Text
           numberOfLines={2}
-          style={{ fontFamily: c.body, color: c.muted, fontSize: 13 * c.scale }}
+          style={{
+            fontFamily: c.body,
+            color: c.muted,
+            fontSize: c.size.caption,
+          }}
         >
           {[venue.locality, ...venue.topics.slice(0, 2)].join(" · ")}
         </Text>
@@ -236,7 +240,7 @@ export default function DirectoryMap() {
         </View>
       )}
       {active && (
-        <View style={{ flexDirection: "row", gap: 9 }}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Action
               label="Get directions"

@@ -56,14 +56,16 @@ export function Access({
   const kind = mode === "forgot" || mode === "reset" ? "recovery" : "signup";
   const cool = delivery.remaining(kind, email, now);
   const requestMode = mode === "signup" || mode === "forgot";
+  const throttled = requestMode && delivery.blocked(kind, email, now);
   useEffect(() => {
     if (!cool) return;
     const timer = setTimeout(() => tick(Date.now()), 1000);
     return () => clearTimeout(timer);
   }, [cool, now]);
-  function requested(addr: string) {
-    delivery.start(kind, addr);
-    tick(Date.now());
+  function requested(addr: string, accepted = true) {
+    const at = Date.now();
+    delivery.start(kind, addr, at, accepted);
+    tick(at);
   }
   async function run(action: () => Promise<void>) {
     if (lock.current) return;
@@ -77,7 +79,7 @@ export function Access({
       if (error instanceof FormError) setFeedback(error.message);
       else {
         const info = deliveryError(error);
-        if (info.limited) requested(email);
+        if (info.limited && mode !== "login") requested(email, false);
         setFeedback(info.message);
       }
     } finally {
@@ -109,6 +111,7 @@ export function Access({
     if (!verified && !validAddress(addr))
       throw new FormError("Enter a valid email address.");
     if (requestMode && delivery.remaining(kind, addr)) {
+      if (delivery.blocked(kind, addr)) return;
       rememberEmail(addr);
       router.push(kind === "signup" ? "/verify-email" : "/reset-password");
       return;
@@ -225,9 +228,9 @@ export function Access({
         )}
         {mode === "verify" && (
           <Label>
-            Check your inbox and spam folder. Open the confirmation link on the
-            same device and browser where you signed up. If the email contains a
-            code, enter it below instead.
+            Enter the newest signup code from your email. Check your spam folder
+            too. If you received a link instead, open it on the device and
+            browser where you signed up.
           </Label>
         )}
         {mode === "reset" && !verified && (
@@ -243,6 +246,7 @@ export function Access({
             autoComplete="email"
             autoCorrect={false}
             keyboardType="email-address"
+            onSubmitEditing={mode === "forgot" ? () => run(submit) : undefined}
             value={email}
             editable={!working}
             maxLength={254}
@@ -262,6 +266,7 @@ export function Access({
             value={code}
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
+            onSubmitEditing={mode === "verify" ? () => run(submit) : undefined}
             autoCorrect={false}
             editable={!working}
             maxLength={24}
@@ -278,6 +283,7 @@ export function Access({
               mode === "login" ? "current-password" : "new-password"
             }
             secureTextEntry
+            onSubmitEditing={() => run(submit)}
             value={password}
             editable={!working}
             onChangeText={(v) => {
@@ -288,20 +294,22 @@ export function Access({
         )}
         <Action
           label={
-            requestMode && cool
-              ? "Return to verification"
-              : mode === "login"
-                ? "Sign in"
-                : mode === "forgot"
-                  ? "Send recovery email"
-                  : mode === "reset"
-                    ? "Update password"
-                    : "Continue"
+            throttled
+              ? "Try again in " + cool + "s"
+              : requestMode && cool
+                ? "Return to verification"
+                : mode === "login"
+                  ? "Sign in"
+                  : mode === "forgot"
+                    ? "Send recovery email"
+                    : mode === "reset"
+                      ? "Update password"
+                      : "Continue"
           }
-          disabled={working}
+          disabled={working || throttled}
           onPress={() => run(submit)}
         />
-        {!!feedback && <Label>{feedback}</Label>}
+        {!!feedback && <Label alert>{feedback}</Label>}
         {methods.map((method) => (
           <Action
             key={method}
@@ -316,7 +324,7 @@ export function Access({
         ))}
         {mode === "login" && (
           <Action
-            quiet
+            plain
             label="Verify an email address"
             onPress={() => {
               rememberEmail(email.trim());
@@ -327,7 +335,7 @@ export function Access({
         )}
         {mode === "login" && (
           <Action
-            quiet
+            plain
             label="Forgot password?"
             onPress={() => router.push("/forgot-password")}
           />
@@ -362,11 +370,11 @@ export function Access({
               onPress={() => run(resend)}
             />
             <Label muted>
-              Didn’t receive an email? Check the spelling above. A link-only
-              email works without a code. Never share your verification code.
+              Didn’t receive an email? Check the address above. Resend only
+              works for a previous request. Never share your verification code.
             </Label>
             <Action
-              quiet
+              plain
               label="Get help"
               onPress={() => router.push("/help")}
             />

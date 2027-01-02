@@ -1,3 +1,5 @@
+import { Glass } from "./Surfaces";
+import { useReducedMotion } from "react-native-reanimated";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +15,7 @@ export function SkillPicker({
   other?: () => void;
 }) {
   const c = usePalette();
+  const reduce = useReducedMotion();
   const [visible, show] = useState(false),
     [query, search] = useState(""),
     [group, select] = useState("");
@@ -38,9 +41,9 @@ export function SkillPicker({
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          borderRadius: 26,
-          gap: 7,
-          paddingHorizontal: 15,
+          borderRadius: 24,
+          gap: 8,
+          paddingHorizontal: 16,
           backgroundColor: c.fill,
           opacity: pressed ? 0.75 : 1,
           minHeight: 48,
@@ -51,7 +54,7 @@ export function SkillPicker({
           style={{
             color: c.onFill,
             fontFamily: c.bold,
-            fontSize: 14 * c.scale,
+            fontSize: c.size.body,
           }}
         >
           All skills
@@ -60,31 +63,32 @@ export function SkillPicker({
       <Modal
         visible={visible}
         onRequestClose={back}
-        animationType="slide"
+        animationType={reduce ? "none" : "slide"}
         transparent
       >
         <SafeAreaView
           style={{
             flex: 1,
-            backgroundColor: "#071d3e66",
+            backgroundColor: c.veil,
             justifyContent: "flex-end",
           }}
         >
           <View
             style={{
-              backgroundColor: c.paper,
-              borderTopLeftRadius: 32,
+              overflow: "hidden",
+              borderTopLeftRadius: c.radius.sheet,
               borderTopRightRadius: 32,
-              padding: 20,
-              gap: 12,
+              padding: 16,
+              gap: 8,
               width: "100%",
               height: "94%",
-              maxWidth: 630,
+              maxWidth: 640,
               alignSelf: "center",
             }}
           >
+            <Glass tone={c} />
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
             >
               {!!(group || query) && (
                 <Pressable
@@ -114,7 +118,7 @@ export function SkillPicker({
                 accessibilityRole="button"
                 onPress={close}
                 style={{
-                  padding: 10,
+                  padding: 8,
                   backgroundColor: c.card,
                   borderRadius: 24,
                 }}
@@ -131,11 +135,11 @@ export function SkillPicker({
             <ScrollView
               key={group + query}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: 12, paddingBottom: 32 }}
+              contentContainerStyle={{ gap: 8, paddingBottom: 32 }}
             >
               {!query.trim() && !group ? (
                 <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
                 >
                   {topicGroups.map((g) => (
                     <Pressable
@@ -144,18 +148,21 @@ export function SkillPicker({
                       accessibilityRole="button"
                       onPress={() => select(g.name)}
                       style={({ pressed }) => ({
-                        width: "48%",
-                        gap: 5,
-                        borderRadius: 22,
-                        padding: 14,
-                        backgroundColor: pressed ? c.tint : c.card,
+                        flexBasis: c.scale > 1 ? "100%" : "46%",
+                        flexGrow: 1,
+                        gap: 4,
+                        borderRadius: 24,
+                        padding: 16,
+                        backgroundColor: pressed ? c.tint : c.paper,
+                        borderWidth: 1,
+                        borderColor: c.line,
                       })}
                     >
                       <View
                         style={{
-                          borderRadius: 15,
+                          borderRadius: 16,
                           alignSelf: "flex-start",
-                          padding: 9,
+                          padding: 8,
                           backgroundColor: c.tint,
                         }}
                       >
@@ -165,7 +172,7 @@ export function SkillPicker({
                         style={{
                           fontFamily: c.bold,
                           color: c.ink,
-                          fontSize: 16 * c.scale,
+                          fontSize: c.size.body,
                         }}
                       >
                         {g.name}
@@ -179,7 +186,7 @@ export function SkillPicker({
                   <View
                     key={g.name}
                     style={{
-                      padding: 14,
+                      padding: 16,
                       gap: 4,
                       backgroundColor: c.card,
                       borderRadius: 24,

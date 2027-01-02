@@ -26,12 +26,16 @@ export function Policies() {
               key={label}
               accessibilityRole="link"
               onPress={() => Linking.openURL(url)}
-              style={{ paddingVertical: 12 }}
+              style={{
+                paddingVertical: 8,
+                minHeight: 48,
+                justifyContent: "center",
+              }}
             >
               <Text
                 style={{
                   fontFamily: c.body,
-                  fontSize: 14 * c.scale,
+                  fontSize: c.size.caption,
                   color: c.muted,
                   textDecorationLine: "underline",
                 }}

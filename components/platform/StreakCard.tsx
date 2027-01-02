@@ -45,20 +45,20 @@ export function StreakCard() {
       onPress={() => router.push("/achievements")}
       style={({ pressed }) => ({
         backgroundColor: c.card,
-        borderRadius: 28,
-        padding: 17,
-        gap: 12,
+        borderRadius: 24,
+        padding: 16,
+        gap: 8,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Ionicons name="flame" size={23} color={done ? "#ff7943" : c.blue} />
         <Text
           style={{
             flex: 1,
             fontFamily: c.bold,
             color: c.ink,
-            fontSize: 18 * c.scale,
+            fontSize: c.size.heading,
           }}
         >
           {current} day streak
@@ -67,10 +67,10 @@ export function StreakCard() {
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         {week.map((d) => (
-          <View key={d.label} style={{ alignItems: "center", gap: 6 }}>
+          <View key={d.label} style={{ alignItems: "center", gap: 4 }}>
             <Text
               style={{
-                fontSize: 11 * c.scale,
+                fontSize: c.size.caption,
                 fontFamily: c.bold,
                 color: d.today ? c.accent : c.muted,
               }}
@@ -79,8 +79,8 @@ export function StreakCard() {
             </Text>
             <View
               style={{
-                width: 29,
-                height: 29,
+                width: 32,
+                height: 32,
                 borderRadius: 16,
                 borderWidth: d.today ? 2 : 0,
                 borderColor: c.blue,
@@ -90,12 +90,12 @@ export function StreakCard() {
               }}
             >
               {d.active ? (
-                <Ionicons name="checkmark" size={19} color="white" />
+                <Ionicons name="checkmark" size={20} color="#021125" />
               ) : (
                 <View
                   style={{
-                    width: 5,
-                    height: 5,
+                    width: 4,
+                    height: 4,
                     borderRadius: 4,
                     backgroundColor: d.today ? c.blue : c.muted,
                   }}
@@ -106,7 +106,7 @@ export function StreakCard() {
         ))}
       </View>
       <Text
-        style={{ fontFamily: c.body, color: c.muted, fontSize: 13 * c.scale }}
+        style={{ fontFamily: c.body, color: c.muted, fontSize: c.size.caption }}
       >
         {done
           ? "Today’s lesson is in the books. See you tomorrow!"

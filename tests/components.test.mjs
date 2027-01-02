@@ -683,6 +683,49 @@ test("verification cooldown uses wall clock and separates recipients and purpose
   assert.equal(timer.remaining("signup", "learner@example.invalid", 60999), 1);
   assert.equal(timer.remaining("signup", "learner@example.invalid", 61000), 0);
 });
+test("rejected mail attempts never act as a successful verification request", () => {
+  const { requestWindow, deliveryError } = loadPure("mail");
+  const timer = requestWindow();
+  const address = "owner@example.invalid";
+  timer.start("signup", address, 2000, false);
+  assert.equal(timer.blocked("signup", address.toUpperCase(), 2001), true);
+  assert.equal(timer.blocked("recovery", address, 2001), false);
+  assert.equal(timer.blocked("signup", address, 62000), false);
+  timer.start("signup", address, 62000);
+  assert.equal(timer.blocked("signup", address, 62001), false);
+  assert.equal(timer.remaining("signup", address, 62001), 60);
+  assert.equal(
+    deliveryError({ error_code: "over_email_send_rate_limit", code: 429 })
+      .limited,
+    true,
+  );
+  assert.match(
+    deliveryError({ message: "Error sending confirmation email: confidential" })
+      .message,
+    /couldn’t send/,
+  );
+  assert.doesNotMatch(
+    deliveryError({ message: "Error sending recovery email: confidential" })
+      .message,
+    /confidential/,
+  );
+});
+test("existing Android build settings resolve to approved README policy sections", () => {
+  const { policyUrl } = require("../lib/policy.js");
+  const origin = "https://github.com/abhinav28birajdar/SkillBOX/blob/master/";
+  const readme = readFileSync("README.md", "utf8");
+  for (const [file, title] of [
+    ["TERMS", "SkillBOX terms of use"],
+    ["PRIVACY", "SkillBOX privacy policy"],
+  ]) {
+    const url =
+      origin + "README.md#" + title.toLowerCase().replaceAll(" ", "-");
+    assert.equal(policyUrl(origin + "docs/" + file + ".md"), url);
+    assert.equal(policyUrl(url), url);
+    assert.ok(readme.includes("## " + title));
+  }
+  assert.doesNotMatch(readme, /\]\([^)]*\.md(?:#|\))/i);
+});
 test("email errors never expose provider payloads", () => {
   const { deliveryError } = loadPure("mail");
   for (const item of [
@@ -777,5 +820,37 @@ test("confirmation and recovery templates each render one in-app code without ex
       source,
       name === "confirmation" ? /Verify your email/ : /Choose a password/,
     );
+  }
+});
+
+test("all interface themes preserve AA text contrast and the four type sizes", () => {
+  const { palette, layout, type } = loadPure("display");
+  assert.deepEqual(Object.values(type), [12, 14, 20, 32]);
+  const light = (hex) => {
+    const rgb = hex
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  };
+  const ratio = (a, b) =>
+    (Math.max(light(a), light(b)) + 0.05) /
+    (Math.min(light(a), light(b)) + 0.05);
+  for (const theme of ["light", "dark"])
+    for (const contrast of [true, false]) {
+      const c = palette({ theme, large: false, contrast }, null);
+      for (const fg of [c.ink, c.muted, c.accent, c.warn]) {
+        for (const bg of [c.paper, c.card, c.tint]) {
+          assert.ok(ratio(fg, bg) >= 4.5, theme + " " + fg + " on " + bg);
+        }
+      }
+      assert.ok(ratio(c.onFill, c.fill) >= 4.5);
+      assert.ok(ratio(c.inputEdge, c.paper) >= 3);
+    }
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    const { gutter, inset, wide } = layout(width);
+    assert.equal((gutter % 8) + (inset % 8), 0);
+    assert.equal(wide, width >= 880);
   }
 });

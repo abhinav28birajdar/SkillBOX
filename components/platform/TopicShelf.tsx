@@ -27,7 +27,7 @@ export function TopicShelf({
     ? [current, ...topics.filter((t) => t !== current)]
     : topics;
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 8 }}>
       {!!heading && <Label title>{heading}</Label>}
       <ScrollView
         horizontal
@@ -49,9 +49,9 @@ export function TopicShelf({
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 8,
-                borderRadius: 28,
-                padding: 5,
-                paddingRight: 15,
+                borderRadius: 24,
+                padding: 4,
+                paddingRight: 16,
                 backgroundColor: active ? c.fill : c.card,
                 opacity: pressed ? 0.7 : 1,
                 borderWidth: 1,
@@ -60,8 +60,8 @@ export function TopicShelf({
             >
               <View
                 style={{
-                  borderRadius: 22,
-                  padding: 10,
+                  borderRadius: 24,
+                  padding: 8,
                   backgroundColor: active ? "#fff" : c.tint,
                 }}
               >
@@ -74,7 +74,7 @@ export function TopicShelf({
               <Text
                 style={{
                   color: active ? c.onFill : c.ink,
-                  fontSize: 14 * c.scale,
+                  fontSize: c.size.body,
                   fontFamily: c.bold,
                 }}
               >

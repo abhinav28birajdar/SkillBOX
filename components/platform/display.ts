@@ -1,3 +1,37 @@
+// Shared layout, type and surface tokens for all routed screens.
+export const space = {
+  micro: 4,
+  xs: 8,
+  sm: 16,
+  md: 24,
+  lg: 32,
+  xl: 40,
+  touch: 48,
+  section: 64,
+} as const;
+export const type = { caption: 12, body: 14, heading: 20, page: 32 } as const;
+export const radius = {
+  small: 8,
+  input: 16,
+  card: 24,
+  sheet: 32,
+  pill: 999,
+} as const;
+export const depth = {
+  blur: 16,
+  opacity: { pressed: 0.84, disabled: 0.64, glass: "ef", card: "f5" },
+  shadow: { color: "#153e80", opacity: 0.09, radius: 16, offset: 4 },
+  elevation: { card: 2, floating: 6 },
+} as const;
+export function layout(width: number) {
+  return {
+    gutter: width < 600 ? space.sm : width < 960 ? space.md : space.lg,
+    inset: width < 400 ? space.sm : space.md,
+    wide: width >= 880,
+    max: 800,
+    spread: 1088,
+  };
+}
 export type Display = {
   theme: "system" | "light" | "dark";
   large: boolean;
@@ -49,15 +83,40 @@ export function palette(d: Display, system: string | null | undefined) {
         muted: "#000000",
         accent: "#18118a",
       };
+  const base = d.contrast ? bold : normal;
+  const scale = d.large ? 1.25 : 1;
   return {
-    ...(d.contrast ? bold : normal),
-    scale: d.large ? 1.25 : 1,
+    ...base,
+    contrast: d.contrast,
+    scale,
+    space,
+    radius,
+    depth,
+    size: {
+      caption: type.caption * scale,
+      body: type.body * scale,
+      heading: type.heading * scale,
+      page: type.page * scale,
+    },
+    leading: {
+      caption: 16 * scale,
+      body: 24 * scale,
+      heading: 28 * scale,
+      page: 40 * scale,
+    },
+    surface: d.contrast ? base.card : base.card + depth.opacity.card,
+    glass: d.contrast ? base.card : base.card + depth.opacity.glass,
+    edge: d.contrast ? base.ink : dark ? "#83c4ff38" : "#ffffffde",
+    inputEdge: d.contrast ? base.ink : dark ? "#83c4ff" : "#495e77",
+    shadow: dark ? "#000000" : depth.shadow.color,
+    veil: dark ? "#0b1426b8" : "#071d3e66",
+    navy: "#082c61",
     dark,
     blue: "#0083ff",
     line: d.contrast ? bold.ink : dark ? "#2b405d" : "#dceafa",
     fill: d.contrast ? bold.ink : "#0083ff",
     onFill: d.contrast ? bold.paper : "#021125",
-    tint: dark ? "#203c5e" : "#daebff",
+    tint: d.contrast ? base.paper : dark ? "#203c5e" : "#daebff",
     gold: "#cfe3ff",
     warn: dark ? "#ffb8a7" : "#9f3218",
   };

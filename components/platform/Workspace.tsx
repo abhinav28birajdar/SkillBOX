@@ -66,7 +66,7 @@ export function SwitchMode() {
     { user } = useAuth();
   if (!state || user?.role === "admin") return null;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 4 }}>
       <View
         style={{
           flexDirection: "row",
@@ -87,13 +87,13 @@ export function SwitchMode() {
               onPress={() => state.choose(s)}
               style={{
                 backgroundColor: selected ? c.card : "transparent",
-                borderRadius: 29,
+                borderRadius: 32,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 8,
                 flex: 1,
-                minHeight: 44,
+                minHeight: 48,
               }}
             >
               <Ionicons
@@ -105,7 +105,7 @@ export function SwitchMode() {
                 style={{
                   color: selected ? c.accent : c.muted,
                   fontFamily: c.bold,
-                  fontSize: 15 * c.scale,
+                  fontSize: c.size.body,
                 }}
               >
                 {s}
@@ -115,7 +115,9 @@ export function SwitchMode() {
         })}
       </View>
       {state.warning && (
-        <Text style={{ color: c.warn }}>
+        <Text
+          style={{ color: c.warn, fontFamily: c.body, fontSize: c.size.body }}
+        >
           Couldn’t save your workspace on this device.
         </Text>
       )}

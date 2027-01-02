@@ -86,27 +86,31 @@ export function StudioSummary({ owner }: { owner: string }) {
   return (
     <View
       style={{
-        padding: 17,
-        gap: 10,
-        borderRadius: 26,
-        backgroundColor: "#082c61",
+        padding: 16,
+        gap: 8,
+        borderRadius: 24,
+        backgroundColor: c.navy,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Ionicons name="pulse" size={21} color="#84deff" />
         <Text
-          style={{ color: "white", fontFamily: c.bold, fontSize: 17 * c.scale }}
+          style={{
+            color: "white",
+            fontFamily: c.bold,
+            fontSize: c.size.heading,
+          }}
         >
           Your classes
         </Text>
       </View>
-      <View style={{ flexDirection: "row", gap: 6 }}>
+      <View style={{ flexDirection: "row", gap: 4 }}>
         {["Published", "Learners", "To grade"].map((label, i) => (
-          <View key={label} style={{ flex: 1, gap: 2 }}>
+          <View key={label} style={{ flex: 1, gap: 0 }}>
             <Text
               style={{
                 fontFamily: c.bold,
-                fontSize: 29 * c.scale,
+                fontSize: c.size.page,
                 color: "#ffffff",
               }}
             >
@@ -115,7 +119,7 @@ export function StudioSummary({ owner }: { owner: string }) {
             <Text
               style={{
                 fontFamily: c.body,
-                fontSize: 14 * c.scale,
+                fontSize: c.size.body,
                 color: "#c9e4ff",
               }}
             >

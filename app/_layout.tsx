@@ -1,3 +1,4 @@
+import "@/components/platform/focus.css";
 import { register } from "@/components/platform/push";
 import { useAvailability } from "@/components/platform/Availability";
 import { TwoFactor } from "@/components/platform/TwoFactor";

@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { View, Pressable, Text } from "react-native";
+import { shadow } from "@/components/platform/Surfaces";
+import { View, Pressable, Text, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Action, Label, Page, usePalette } from "@/components/platform/ui";
 const options = [
@@ -21,79 +22,88 @@ const options = [
 ] as const;
 export default function Role() {
   const c = usePalette();
+  const wide = useWindowDimensions().width >= 640;
   return (
     <Page title="How do you want to start?">
       <Label muted>
         Choose where to start. Coaches can learn and teach with one account.
       </Label>
-      {options.map((o) => (
-        <Pressable
-          key={o.kind}
-          accessibilityRole="button"
-          accessibilityLabel={o.action}
-          onPress={() =>
-            router.push({
-              pathname: "/signup",
-              params: { intent: o.kind === "business" ? "teach" : "learn" },
-            })
-          }
-          style={({ pressed }) => ({
-            padding: 22,
-            gap: 12,
-            borderRadius: 28,
-            opacity: pressed ? 0.82 : 1,
-            backgroundColor: o.kind === "customer" ? c.card : c.tint,
-          })}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
+      <View style={{ flexDirection: wide ? "row" : "column", gap: c.space.sm }}>
+        {options.map((o) => (
+          <Pressable
+            key={o.kind}
+            accessibilityRole="button"
+            accessibilityLabel={o.action}
+            onPress={() =>
+              router.push({
+                pathname: "/signup",
+                params: { intent: o.kind === "business" ? "teach" : "learn" },
+              })
+            }
+            style={({ pressed }) => ({
+              ...shadow(c),
+              ...(wide ? { flex: 1 } : {}),
+              padding: wide ? c.space.md : c.space.sm,
+              gap: c.space.xs,
+              borderRadius: c.radius.card,
+              borderWidth: 1,
+              borderColor: c.line,
+              opacity: pressed ? 0.82 : 1,
+              backgroundColor: c.surface,
+            })}
           >
             <View
               style={{
-                padding: 13,
-                backgroundColor: "#ffffff",
-                borderRadius: 20,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
               }}
             >
-              <Ionicons color="#0083ff" name={o.icon} size={27} />
+              <View
+                style={{
+                  padding: 8,
+                  backgroundColor: c.tint,
+                  borderRadius: c.radius.input,
+                }}
+              >
+                <Ionicons color={c.accent} name={o.icon} size={24} />
+              </View>
+              <Ionicons name="arrow-forward" size={24} color={c.accent} />
             </View>
-            <Ionicons name="arrow-forward-circle" size={34} color={c.ink} />
-          </View>
-          <Text
-            style={{
-              fontFamily: c.title,
-              color: c.ink,
-              fontSize: 30 * c.scale,
-              letterSpacing: -1,
-            }}
-          >
-            {o.title}
-          </Text>
-          <Text
-            style={{
-              fontFamily: c.body,
-              color: c.ink,
-              fontSize: 16 * c.scale,
-              lineHeight: 23 * c.scale,
-            }}
-          >
-            {o.detail}
-          </Text>
-          <Text
-            style={{
-              fontFamily: c.bold,
-              color: c.ink,
-              fontSize: 15 * c.scale,
-            }}
-          >
-            {o.action}
-          </Text>
-        </Pressable>
-      ))}
+            <Text
+              style={{
+                fontFamily: c.title,
+                color: c.ink,
+                fontSize: c.size.heading,
+                letterSpacing: -0.5,
+              }}
+            >
+              {o.title}
+            </Text>
+            <Text
+              style={{
+                fontFamily: c.body,
+                color: c.muted,
+                flexGrow: 1,
+                fontSize: c.size.body,
+                lineHeight: c.leading.body,
+              }}
+            >
+              {o.detail}
+            </Text>
+            <Text
+              style={{
+                fontFamily: c.bold,
+                color: c.accent,
+                fontSize: c.size.body,
+                paddingTop: 8,
+              }}
+            >
+              {o.action}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <Action
         quiet
         label="Already registered? Sign in"

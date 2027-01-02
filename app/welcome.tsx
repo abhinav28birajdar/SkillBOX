@@ -31,15 +31,15 @@ export default function Welcome() {
           justifyContent: "space-between",
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {tour.map(([title], n) => (
             <View
               key={title}
               style={{
                 height: 8,
-                width: n === i ? 25 : 8,
-                borderRadius: 6,
-                backgroundColor: n === i ? c.accent : c.line,
+                width: n === i ? 24 : 8,
+                borderRadius: 8,
+                backgroundColor: n === i ? c.accent : c.muted + "66",
               }}
             />
           ))}
@@ -48,34 +48,49 @@ export default function Welcome() {
           accessibilityLabel={i === 2 ? "Review tour" : "Next"}
           accessibilityRole="button"
           onPress={() => step((i + 1) % 3)}
-          style={{ paddingVertical: 11, paddingHorizontal: 5 }}
+          style={{
+            minHeight: 48,
+            justifyContent: "center",
+            paddingHorizontal: 8,
+          }}
         >
           <Text
             style={{
               color: c.accent,
               fontFamily: c.bold,
-              fontSize: 16 * c.scale,
+              fontSize: c.size.body,
             }}
           >
             {i === 2 ? "Review tour" : "Next"} →
           </Text>
         </Pressable>
       </View>
-      <Action
-        label="Get started"
-        onPress={() => router.push("/role-selection")}
-      />
-      <Action label="Sign in" quiet onPress={() => router.push("/login")} />
-      <Action
-        quiet
-        label="Explore free courses"
-        onPress={() => router.push("/browse")}
-      />
-      <Action
-        quiet
-        label="Help and contact"
-        onPress={() => router.push("/help")}
-      />
+      <View style={{ gap: c.space.xs }}>
+        <Action
+          label="Get started"
+          onPress={() => router.push("/role-selection")}
+        />
+        <Action label="Sign in" quiet onPress={() => router.push("/login")} />
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <Action
+            plain
+            label="Explore free courses"
+            onPress={() => router.push("/browse")}
+          />
+          <Action
+            plain
+            label="Help and contact"
+            onPress={() => router.push("/help")}
+          />
+        </View>
+      </View>
       <Policies />
     </Page>
   );

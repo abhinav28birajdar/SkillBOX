@@ -8,6 +8,7 @@ import {
   Page,
   Panel,
   useRows,
+  usePalette,
 } from "@/components/platform/ui";
 import { View, Text } from "react-native";
 import Svg, { Circle, Rect, Path } from "react-native-svg";
@@ -24,6 +25,7 @@ export function Studio({
 }: {
   kind: "mind-map" | "design" | "simulation";
 }) {
+  const c = usePalette();
   const [title, name] = useState(""),
     [work, set] = useState<z.infer<typeof schema>>({
       detail: "",
@@ -137,11 +139,23 @@ export function Studio({
                 )}
               </Svg>
               <Text
-                style={{ fontSize: 28, fontWeight: "bold", color: "white" }}
+                style={{
+                  fontSize: c.size.page,
+                  fontFamily: c.bold,
+                  color: "white",
+                }}
               >
                 {title}
               </Text>
-              <Text style={{ fontSize: 18, color: "white" }}>{detail}</Text>
+              <Text
+                style={{
+                  fontSize: c.size.body,
+                  fontFamily: c.body,
+                  color: "white",
+                }}
+              >
+                {detail}
+              </Text>
             </View>
             <Action
               quiet
@@ -162,8 +176,8 @@ export function Studio({
                   style={{
                     borderLeftWidth: 4,
                     borderColor: accent,
-                    padding: 10,
-                    marginLeft: 18,
+                    padding: 8,
+                    marginLeft: 16,
                   }}
                 >
                   <Label>↳ {branch}</Label>

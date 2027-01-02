@@ -60,7 +60,7 @@ export default function Tutor() {
       ];
   return (
     <Page title="Skill guide" scrollEndKey={lessons ? 0 : chat.length}>
-      <View style={{ flexDirection: "row", gap: 9 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
         {["Ask the guide", "My lessons"].map((name, i) => (
           <View key={name} style={{ flex: 1 }}>
             <Action
@@ -78,13 +78,13 @@ export default function Tutor() {
         <>
           <Panel>
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
             >
               <View
                 style={{
                   backgroundColor: c.blue,
-                  padding: 12,
-                  borderRadius: 30,
+                  padding: 8,
+                  borderRadius: 32,
                 }}
               >
                 <Ionicons name="sparkles" size={22} color="white" />
@@ -100,14 +100,14 @@ export default function Tutor() {
             </Label>
           </Panel>
           {chat.map(({ question, answer }, i) => (
-            <View key={i + question} style={{ gap: 10 }}>
+            <View key={i + question} style={{ gap: 8 }}>
               <View
                 style={{
                   alignSelf: "flex-end",
                   backgroundColor: c.fill,
-                  borderRadius: 22,
+                  borderRadius: 24,
                   borderBottomRightRadius: 5,
-                  padding: 15,
+                  padding: 16,
                   maxWidth: "90%",
                 }}
               >
@@ -115,7 +115,7 @@ export default function Tutor() {
                   style={{
                     color: c.onFill,
                     fontFamily: c.body,
-                    fontSize: 16 * c.scale,
+                    fontSize: c.size.body,
                   }}
                 >
                   {question}
@@ -125,7 +125,7 @@ export default function Tutor() {
                 style={{
                   alignSelf: "flex-start",
                   backgroundColor: c.card,
-                  borderRadius: 22,
+                  borderRadius: 24,
                   borderTopLeftRadius: 5,
                   padding: 16,
                   maxWidth: "96%",
@@ -144,7 +144,7 @@ export default function Tutor() {
               choose={(t) => ask(t[0])}
             />
           )}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {prompts.map((p) => (
               <Pressable
                 key={p}
@@ -152,10 +152,10 @@ export default function Tutor() {
                 accessibilityLabel={p}
                 onPress={() => ask(p)}
                 style={{
-                  minHeight: 44,
+                  minHeight: 48,
                   justifyContent: "center",
                   borderRadius: 24,
-                  paddingHorizontal: 14,
+                  paddingHorizontal: 16,
                   backgroundColor: c.tint,
                 }}
               >
@@ -163,7 +163,7 @@ export default function Tutor() {
                   style={{
                     fontFamily: c.bold,
                     color: c.accent,
-                    fontSize: 14 * c.scale,
+                    fontSize: c.size.body,
                   }}
                 >
                   {p}

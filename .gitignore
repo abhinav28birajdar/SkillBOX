@@ -79,3 +79,7 @@ logs/
 *.tmp
 *.temp
 .cache/
+
+# Local documentation. Only the repository README is public on master.
+*.[mM][dD]
+!/README.md

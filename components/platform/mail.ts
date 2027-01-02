@@ -5,26 +5,46 @@ export const validAddress = (s: string) =>
 export const normalizeCode = (s: string) => s.trim().replace(/[\s-]/g, "");
 export const validCode = (s: string) => /^\d{6,10}$/.test(normalizeCode(s));
 export function requestWindow() {
-  const timers = new Map<string, number>();
+  const timers = new Map<string, { until: number; accepted: boolean }>();
   const key = (kind: MailKind, email: string) =>
     kind + "|" + email.trim().toLowerCase();
   function remaining(kind: MailKind, email: string, now = Date.now()) {
-    const deadline = timers.get(key(kind, email)) ?? 0;
+    const deadline = timers.get(key(kind, email))?.until ?? 0;
     return Math.max(0, Math.ceil((deadline - now) / 1000));
   }
-  function start(kind: MailKind, email: string, now = Date.now()) {
-    timers.forEach((until, id) => {
+  function start(
+    kind: MailKind,
+    email: string,
+    now = Date.now(),
+    accepted = true,
+  ) {
+    timers.forEach(({ until }, id) => {
       if (until <= now) timers.delete(id);
     });
-    if (timers.size >= 32) timers.delete(timers.keys().next().value!);
-    timers.set(key(kind, email), now + 60000);
+    const id = key(kind, email);
+    if (!timers.has(id) && timers.size >= 32)
+      timers.delete(timers.keys().next().value!);
+    timers.set(id, { until: now + 60000, accepted });
   }
-  return { start, remaining };
+  function blocked(kind: MailKind, email: string, now = Date.now()) {
+    return (
+      remaining(kind, email, now) > 0 &&
+      timers.get(key(kind, email))?.accepted === false
+    );
+  }
+  return { start, remaining, blocked };
 }
 export const delivery = requestWindow();
 export function deliveryError(error: unknown) {
-  const { code, status, message } =
-    (error as { code?: string; status?: number; message?: string }) || {};
+  const detail =
+    (error as {
+      code?: string;
+      error_code?: string;
+      status?: number;
+      message?: string;
+    }) || {};
+  const { status, message } = detail;
+  const code = detail.error_code ?? detail.code;
   if (
     code === "email_address_not_authorized" ||
     /email address not authorized/i.test(message ?? "")
@@ -68,6 +88,22 @@ export function deliveryError(error: unknown) {
     return {
       message:
         "The verification check failed. Try again later or contact SkillBOX support.",
+      limited: false,
+    };
+  if (code === "signup_disabled" || code === "email_provider_disabled")
+    return {
+      message:
+        "Email registration is temporarily unavailable. Contact SkillBOX support.",
+      limited: false,
+    };
+  if (
+    /error sending (confirmation|recovery|magic link) (mail|email)|smtp error/i.test(
+      message ?? "",
+    )
+  )
+    return {
+      message:
+        "The email service couldn’t send a message. Try again later or contact SkillBOX support.",
       limited: false,
     };
   if (

@@ -3,15 +3,16 @@
  * Catches and handles React errors gracefully
  */
 
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { type as sizes } from "../platform/display";
+import React, { Component, ErrorInfo, ReactNode } from "react";
 import {
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 interface Props {
   children: ReactNode;
@@ -46,7 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Log error to console in development
     if (__DEV__) {
-      console.error('ErrorBoundary caught an error:', error, errorInfo);
+      console.error("ErrorBoundary caught an error:", error, errorInfo);
     }
 
     this.setState({
@@ -81,9 +82,9 @@ export class ErrorBoundary extends Component<Props, State> {
         <View style={styles.container}>
           <View style={styles.content}>
             <Text style={styles.emoji}>⚠️</Text>
-            <Text style={styles.title}>Oops! Something went wrong</Text>
+            <Text style={styles.title}>Something went wrong</Text>
             <Text style={styles.message}>
-              We’re sorry for the inconvenience. The app encountered an unexpected error.
+              SkillBOX couldn’t load this screen. Please try again.
             </Text>
 
             {__DEV__ && this.state.error && (
@@ -101,6 +102,7 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
 
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.button}
               onPress={this.handleReset}
               activeOpacity={0.8}
@@ -110,10 +112,11 @@ export class ErrorBoundary extends Component<Props, State> {
 
             {__DEV__ && (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.secondaryButton}
                 onPress={() => {
-                  console.log('Error:', this.state.error);
-                  console.log('Error Info:', this.state.errorInfo);
+                  console.log("Error:", this.state.error);
+                  console.log("Error Info:", this.state.errorInfo);
                 }}
               >
                 <Text style={styles.secondaryButtonText}>
@@ -133,70 +136,70 @@ export class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+    backgroundColor: "#F9FAFB",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
   },
   content: {
     maxWidth: 400,
-    width: '100%',
-    alignItems: 'center',
+    width: "100%",
+    alignItems: "center",
   },
   emoji: {
-    fontSize: 64,
-    marginBottom: 20,
+    fontSize: sizes.page,
+    marginBottom: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginBottom: 12,
-    textAlign: 'center',
+    fontSize: sizes.heading,
+    fontWeight: "bold",
+    color: "#111827",
+    marginBottom: 8,
+    textAlign: "center",
   },
   message: {
-    fontSize: 16,
-    color: '#6B7280',
-    textAlign: 'center',
+    fontSize: sizes.body,
+    color: "#6B7280",
+    textAlign: "center",
     marginBottom: 24,
     lineHeight: 24,
   },
   errorContainer: {
-    width: '100%',
+    width: "100%",
     maxHeight: 200,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: "#FEF2F2",
     borderRadius: 8,
-    padding: 12,
-    marginBottom: 20,
+    padding: 8,
+    marginBottom: 16,
   },
   errorTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#DC2626',
+    fontSize: sizes.body,
+    fontWeight: "600",
+    color: "#DC2626",
     marginBottom: 8,
   },
   errorText: {
-    fontSize: 12,
-    color: '#EF4444',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontSize: sizes.caption,
+    color: "#EF4444",
+    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
     marginBottom: 8,
   },
   errorStack: {
-    fontSize: 11,
-    color: '#F87171',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontSize: sizes.caption,
+    color: "#F87171",
+    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
   },
   button: {
-    backgroundColor: '#3B82F6',
-    paddingVertical: 14,
+    backgroundColor: "#3B82F6",
+    paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 12,
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: 12,
+    width: "100%",
+    alignItems: "center",
+    marginBottom: 8,
     ...Platform.select({
       ios: {
-        shadowColor: '#3B82F6',
+        shadowColor: "#3B82F6",
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
@@ -207,18 +210,18 @@ const styles = StyleSheet.create({
     }),
   },
   buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
+    color: "#FFFFFF",
+    fontSize: sizes.body,
+    fontWeight: "600",
   },
   secondaryButton: {
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 24,
   },
   secondaryButtonText: {
-    color: '#6B7280',
-    fontSize: 14,
-    fontWeight: '500',
+    color: "#6B7280",
+    fontSize: sizes.body,
+    fontWeight: "500",
   },
 });
 
@@ -230,7 +233,7 @@ export default ErrorBoundary;
 
 export function withErrorBoundary<P extends object>(
   Component: React.ComponentType<P>,
-  errorBoundaryProps?: Omit<Props, 'children'>
+  errorBoundaryProps?: Omit<Props, "children">,
 ) {
   const WrappedComponent = (props: P) => (
     <ErrorBoundary {...errorBoundaryProps}>
@@ -239,7 +242,7 @@ export function withErrorBoundary<P extends object>(
   );
 
   WrappedComponent.displayName = `withErrorBoundary(${
-    Component.displayName || Component.name || 'Component'
+    Component.displayName || Component.name || "Component"
   })`;
 
   return WrappedComponent;

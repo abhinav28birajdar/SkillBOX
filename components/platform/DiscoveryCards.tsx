@@ -14,8 +14,8 @@ export function Tools({
 }) {
   const c = usePalette();
   return (
-    <View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}>
-      {items.map(([icon, label, href], i) => (
+    <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+      {items.map(([icon, label, href]) => (
         <Pressable
           key={label}
           accessibilityRole="button"
@@ -24,25 +24,23 @@ export function Tools({
           style={({ pressed }) => ({
             flex: 1,
             minWidth: c.scale > 1 ? 116 : 84,
-            borderRadius: 23,
+            borderRadius: 24,
             opacity: pressed ? 0.72 : 1,
-            paddingHorizontal: 6,
-            paddingVertical: 14,
+            paddingHorizontal: 4,
+            paddingVertical: 16,
             alignItems: "center",
             gap: 8,
-            backgroundColor: [c.tint, c.gold, c.card][i % 3],
+            backgroundColor: c.surface,
+            borderWidth: 1,
+            borderColor: c.line,
           })}
         >
-          <Ionicons
-            name={icon}
-            color={i % 3 === 1 ? "#102749" : c.ink}
-            size={25}
-          />
+          <Ionicons name={icon} color={c.accent} size={25} />
           <Text
             style={{
-              color: i % 3 === 1 ? "#102749" : c.ink,
+              color: c.ink,
               fontFamily: c.bold,
-              fontSize: 13 * c.scale,
+              fontSize: c.size.caption,
               textAlign: "center",
             }}
           >
@@ -68,7 +66,7 @@ export function Filters({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+      contentContainerStyle={{ gap: 8, paddingVertical: 0 }}
     >
       {options.map((k) => (
         <Pressable
@@ -83,10 +81,10 @@ export function Filters({
             backgroundColor: k === selected ? c.fill : c.card,
             borderWidth: 1,
             borderColor: k === selected ? c.fill : c.line,
-            paddingHorizontal: 15,
+            paddingHorizontal: 16,
             borderRadius: 32,
-            minHeight: 44,
-            gap: 6,
+            minHeight: 48,
+            gap: 4,
           })}
         >
           {k === selected && (
@@ -99,7 +97,7 @@ export function Filters({
           <Text
             style={{
               fontFamily: c.bold,
-              fontSize: 14 * c.scale,
+              fontSize: c.size.body,
               color: k === selected ? c.onFill : c.ink,
             }}
           >
@@ -130,11 +128,11 @@ export function SearchBox({
         flexDirection: "row",
         alignItems: "center",
         borderRadius: 32,
-        borderColor: c.line,
+        borderColor: c.inputEdge,
         borderWidth: 1,
         backgroundColor: c.card,
-        padding: 5,
-        gap: 10,
+        padding: 4,
+        gap: 8,
         paddingLeft: 16,
       }}
     >
@@ -150,8 +148,8 @@ export function SearchBox({
         style={{
           minWidth: 0,
           flex: 1,
-          paddingVertical: 10,
-          fontSize: 16 * c.scale,
+          paddingVertical: 8,
+          fontSize: c.size.body,
           fontFamily: c.body,
           color: c.ink,
         }}
@@ -162,7 +160,7 @@ export function SearchBox({
         accessibilityRole="button"
         accessibilityLabel="Search"
         onPress={submit}
-        style={{ padding: 12, borderRadius: 25, backgroundColor: c.fill }}
+        style={{ padding: 8, borderRadius: 24, backgroundColor: c.fill }}
       >
         <Ionicons name="arrow-forward" size={21} color={c.onFill} />
       </Pressable>
@@ -204,10 +202,11 @@ export function FocusCard({
       }
     >
       <LinearGradient
-        colors={["#0044a0", "#0083ff"]}
+        colors={["#0044a0", "#005abd", "#0083ff"]}
+        locations={[0, 0.7, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 29, overflow: "hidden", padding: 21, gap: 12 }}
+        style={{ borderRadius: 32, overflow: "hidden", padding: 24, gap: 8 }}
       >
         <View
           pointerEvents="none"
@@ -215,7 +214,7 @@ export function FocusCard({
             position: "absolute",
             bottom: 0,
             right: 0,
-            width: "47%",
+            width: "40%",
             height: "100%",
           }}
         >
@@ -247,7 +246,7 @@ export function FocusCard({
         <Text
           style={{
             fontFamily: c.bold,
-            fontSize: 12 * c.scale,
+            fontSize: c.size.caption,
             letterSpacing: 1.1,
             color: "#e2efff",
           }}
@@ -261,12 +260,12 @@ export function FocusCard({
         <Text
           numberOfLines={3}
           style={{
-            maxWidth: "66%",
+            maxWidth: "58%",
             fontFamily: c.title,
             color: "#ffffff",
-            fontSize: 26 * c.scale,
+            fontSize: c.size.heading,
             letterSpacing: -0.7,
-            lineHeight: 31 * c.scale,
+            lineHeight: c.leading.heading,
           }}
         >
           {next
@@ -279,14 +278,14 @@ export function FocusCard({
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
+            gap: 4,
             backgroundColor: c.gold,
-            borderRadius: 26,
+            borderRadius: 24,
             alignSelf: "flex-start",
             maxWidth: "80%",
-            minHeight: 44,
-            paddingHorizontal: 15,
-            paddingVertical: 9,
+            minHeight: 48,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
           }}
         >
           <Ionicons
@@ -296,7 +295,7 @@ export function FocusCard({
           />
           <Text
             style={{
-              fontSize: 14 * c.scale,
+              fontSize: c.size.body,
               color: "#102749",
               fontFamily: c.bold,
               flexShrink: 1,
@@ -325,7 +324,7 @@ export function CourseCard({
   return (
     <View
       style={{
-        borderRadius: 27,
+        borderRadius: 24,
         overflow: "hidden",
         backgroundColor: c.card,
         borderWidth: 1,
@@ -392,15 +391,15 @@ export function CourseCard({
             top: 14,
             left: 15,
             backgroundColor: "#fffdf5",
-            borderRadius: 20,
-            paddingHorizontal: 13,
-            paddingVertical: 7,
+            borderRadius: 16,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
           }}
         >
           <Text
             style={{
               fontFamily: c.bold,
-              fontSize: 13 * c.scale,
+              fontSize: c.size.caption,
               color: "#102749",
             }}
           >
@@ -414,11 +413,11 @@ export function CourseCard({
           </Text>
         </View>
       </View>
-      <View style={{ padding: 19, gap: 7 }}>
+      <View style={{ padding: 16, gap: 8 }}>
         <Text
           style={{
             fontFamily: c.bold,
-            fontSize: 13 * c.scale,
+            fontSize: c.size.caption,
             color: c.accent,
           }}
         >
@@ -429,7 +428,7 @@ export function CourseCard({
         <Text
           style={{
             fontFamily: c.title,
-            fontSize: 24 * c.scale,
+            fontSize: c.size.heading,
             letterSpacing: -0.5,
             color: c.ink,
           }}
@@ -441,8 +440,8 @@ export function CourseCard({
             numberOfLines={3}
             style={{
               fontFamily: c.body,
-              fontSize: 15 * c.scale,
-              lineHeight: 22 * c.scale,
+              fontSize: c.size.body,
+              lineHeight: c.leading.body,
               color: c.muted,
             }}
           >
@@ -467,14 +466,14 @@ export function CourseCard({
             alignItems: "center",
             justifyContent: "space-between",
             opacity: pressed ? 0.6 : 1,
-            minHeight: 45,
+            minHeight: 48,
           })}
         >
           <Text
             style={{
               fontFamily: c.bold,
               color: c.accent,
-              fontSize: 16 * c.scale,
+              fontSize: c.size.body,
             }}
           >
             {draft ? "Continue draft" : "View course"}

@@ -2,7 +2,8 @@ import { Workspace, useWorkspace } from "@/components/platform/Workspace";
 import { useAuth } from "@/context/AuthContext";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View } from "react-native";
+import { Glass, shadow } from "@/components/platform/Surfaces";
+import { View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePalette } from "@/components/platform/ui";
 const items = [
@@ -23,6 +24,8 @@ export default function Layout() {
 function Sections() {
   const coach = useWorkspace()?.coach;
   const c = usePalette();
+  const { width } = useWindowDimensions();
+  const margin = Math.max(width < 400 ? 8 : 16, (width - 768) / 2);
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
@@ -30,27 +33,28 @@ function Sections() {
         headerShown: false,
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
+        tabBarBackground: () => (
+          <View
+            style={{ flex: 1, borderRadius: c.radius.card, overflow: "hidden" }}
+          >
+            <Glass tone={c} />
+          </View>
+        ),
         tabBarStyle: {
-          backgroundColor: c.card,
+          ...shadow(c, true),
+          backgroundColor: "transparent",
           position: "absolute",
-          left: 12,
-          right: 12,
-          bottom: Math.max(bottom, 10),
-          marginHorizontal: 12,
-          borderRadius: 35,
+          bottom: Math.max(bottom, 8),
+          marginHorizontal: margin,
+          borderRadius: c.radius.card,
           borderWidth: 1,
-          borderColor: c.line,
-          shadowColor: "#153e80",
-          shadowOpacity: 0.1,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 5 },
-          elevation: 8,
-          borderTopColor: c.line,
-          paddingTop: 8,
-          height: 69,
-          paddingBottom: 8,
+          borderColor: c.edge,
+          borderTopColor: c.edge,
+          paddingVertical: 8,
+          height: 72,
         },
-        tabBarLabelStyle: { fontFamily: c.bold, fontSize: 10 },
+        tabBarShowLabel: width >= 480 && c.scale === 1,
+        tabBarLabelStyle: { fontFamily: c.bold, fontSize: c.size.caption },
         tabBarHideOnKeyboard: true,
         tabBarLabelPosition: "below-icon",
       }}
@@ -61,19 +65,21 @@ function Sections() {
           name={name}
           options={{
             title: coach && name === "home" ? "Studio" : title,
+            tabBarAccessibilityLabel:
+              coach && name === "home" ? "Studio" : title,
             tabBarIcon: ({ color, focused }) => (
               <View
                 style={{
-                  paddingHorizontal: 13,
-                  paddingVertical: 3,
-                  borderRadius: 22,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: c.radius.pill,
                   backgroundColor: focused ? c.blue : "transparent",
                 }}
               >
                 <Ionicons
                   name={focused ? icon : (`${icon}-outline` as const)}
-                  size={23}
-                  color={focused ? "#fff" : color}
+                  size={24}
+                  color={focused ? "#021125" : color}
                 />
               </View>
             ),
