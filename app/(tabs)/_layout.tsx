@@ -24,7 +24,8 @@ export default function Layout() {
 function Sections() {
   const coach = useWorkspace()?.coach;
   const c = usePalette();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const labels = width >= 360 * c.scale * Math.max(1, fontScale);
   const margin = Math.max(width < 400 ? 8 : 16, (width - 768) / 2);
   const { bottom } = useSafeAreaInsets();
   return (
@@ -50,11 +51,17 @@ function Sections() {
           borderWidth: 1,
           borderColor: c.edge,
           borderTopColor: c.edge,
-          paddingVertical: 8,
-          height: 72,
+          paddingTop: labels ? 8 : 16,
+          paddingBottom: 8,
+          height: labels ? 72 : 64,
         },
-        tabBarShowLabel: width >= 480 && c.scale === 1,
-        tabBarLabelStyle: { fontFamily: c.bold, fontSize: c.size.caption },
+        tabBarShowLabel: labels,
+        tabBarLabelStyle: {
+          fontFamily: c.bold,
+          fontSize: c.size.caption,
+          lineHeight: c.leading.caption,
+          marginTop: 4,
+        },
         tabBarHideOnKeyboard: true,
         tabBarLabelPosition: "below-icon",
       }}
@@ -65,8 +72,20 @@ function Sections() {
           name={name}
           options={{
             title: coach && name === "home" ? "Studio" : title,
+            tabBarLabel:
+              name === "learning"
+                ? "Learn"
+                : name === "inbox"
+                  ? "Inbox"
+                  : coach && name === "home"
+                    ? "Studio"
+                    : title,
             tabBarAccessibilityLabel:
-              coach && name === "home" ? "Studio" : title,
+              name === "inbox"
+                ? "Inbox, messages"
+                : coach && name === "home"
+                  ? "Studio"
+                  : title,
             tabBarIcon: ({ color, focused }) => (
               <View
                 style={{

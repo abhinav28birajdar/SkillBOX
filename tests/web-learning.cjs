@@ -582,7 +582,7 @@ async function main() {
           .waitFor();
         assert.deepEqual(mail, []);
         await act.go("/role-selection");
-        await act.click("Start instructor application");
+        await act.click(/^Coach .*Start instructor application$/);
         await act.see("Coach");
         await act.fill("Email", "throttle@example.invalid");
         await act.fill("Password", "only-for-local-ui");

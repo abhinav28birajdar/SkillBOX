@@ -1,6 +1,12 @@
 import { router } from "expo-router";
 import { shadow } from "@/components/platform/Surfaces";
-import { View, Pressable, Text, useWindowDimensions } from "react-native";
+import {
+  View,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  Platform,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Action, Label, Page, usePalette } from "@/components/platform/ui";
 const options = [
@@ -33,7 +39,8 @@ export default function Role() {
           <Pressable
             key={o.kind}
             accessibilityRole="button"
-            accessibilityLabel={o.action}
+            accessibilityLabel={Platform.OS === "web" ? undefined : o.action}
+            accessibilityHint={o.detail}
             onPress={() =>
               router.push({
                 pathname: "/signup",
@@ -53,6 +60,7 @@ export default function Role() {
             })}
           >
             <View
+              aria-hidden
               style={{
                 flexDirection: "row",
                 alignItems: "center",

@@ -77,12 +77,12 @@ async function check() {
         await page.goto("/welcome");
       }
       await click("Get started");
-      await click("Start instructor application");
+      await click(/^Coach .*Start instructor application$/);
       await see("Create your account");
       await see("Coach");
       await page.goto("/welcome");
       await click("Get started");
-      await click("Create learner account");
+      await click(/^Learner .*Create learner account$/);
       await see("Create your account");
       await see("Learner");
       await click("Continue");
